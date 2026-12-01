@@ -9,12 +9,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "seed:accounts": "tsx --env-file-if-exists=.env.local scripts/seed.ts --accounts-only",
     "emulators": "firebase emulators:start --project demo-shipper-desk --only auth,firestore",
     "dev:emulator": "node scripts/next-emulator.mjs dev -p 3300",
     "seed:emulator": "tsx --env-file=.env.emulator scripts/seed.ts --reset",
     "indexes": "node scripts/build-indexes.mjs",
     "icons": "node scripts/make-icons.mjs",
-    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes"
+    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes",
+    "deploy:firestore": "tsx --env-file-if-exists=.env.local scripts/deploy-firestore.ts"
   },
   "dependencies": {
     "@tanstack/react-table": "8.21.3",

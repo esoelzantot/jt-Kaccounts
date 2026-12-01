@@ -18,6 +18,10 @@ import { dateKey } from '../src/lib/time';
 const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID;
 const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
 const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n');
+if (!process.env.FIRESTORE_EMULATOR_HOST && !process.env.SEED_PASSWORD) {
+  console.error('Set SEED_PASSWORD in .env.local before seeding a real project.');
+  process.exit(1);
+}
 if (process.env.FIRESTORE_EMULATOR_HOST) {
   initializeApp({ projectId: projectId || 'demo-shipper-desk' });
 } else {
@@ -32,6 +36,11 @@ db.settings({ ignoreUndefinedProperties: true });
 const auth = getAuth();
 
 const PASSWORD = process.env.SEED_PASSWORD || 'ShipperDesk#2026';
+if (PASSWORD.length < 8) {
+  console.error('SEED_PASSWORD is shorter than 8 characters. If it contains #, wrap it in double quotes in the .env file.');
+  process.exit(1);
+}
+const PASSWORDS_ONLY = process.argv.includes('--passwords-only');
 const NOW = new Date();
 const MIN = 60_000;
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * MIN);
@@ -371,8 +380,13 @@ function history(): Spec[] {
 }
 
 // ---------------------------------------------------------------- write
+// --accounts-only: just a supervisor, one K account and one shipper (+ the minimum setup a
+// shipper needs), for testing on a real project without demo requests.
+const ACCOUNTS_ONLY = process.argv.includes('--accounts-only');
+const ACCOUNT_UIDS = new Set(['demo-admin', 'demo-kaccount-1', 'demo-shipper-1']);
+
 async function upsertUsers() {
-  for (const u of USERS) {
+  for (const u of USERS.filter((x) => !ACCOUNTS_ONLY || ACCOUNT_UIDS.has(x.uid))) {
     try {
       await auth.updateUser(u.uid, { email: u.email, displayName: u.name, password: PASSWORD });
     } catch {
@@ -401,6 +415,18 @@ async function reset() {
 }
 
 async function main() {
+  if (PASSWORDS_ONLY) {
+    // Only reset the demo accounts' passwords; no other data is touched.
+    for (const u of USERS) {
+      try {
+        await auth.updateUser(u.uid, { password: PASSWORD });
+        console.log(`  password updated: ${u.email}`);
+      } catch {
+        /* account not in this project */
+      }
+    }
+    return;
+  }
   if (process.argv.includes('--reset')) {
     console.log('Resetting demo collections…');
     await reset();
@@ -410,8 +436,14 @@ async function main() {
   await upsertUsers();
   const refBatch = db.batch();
   refBatch.set(db.doc('settings/global'), DEFAULT_SETTINGS);
-  for (const s of SHIPPERS) refBatch.set(db.doc(`shippers/${s.id}`), { name: s.name, primaryKAccountUid: s.primaryKAccountUid, primaryKAccountName: userName(s.primaryKAccountUid), createdAt: ago(60 * 24 * 40) });
+  for (const s of SHIPPERS.filter((x) => !ACCOUNTS_ONLY || x.id === 'nile-mart')) refBatch.set(db.doc(`shippers/${s.id}`), { name: s.name, primaryKAccountUid: s.primaryKAccountUid, primaryKAccountName: userName(s.primaryKAccountUid), createdAt: ago(60 * 24 * 40) });
   for (const { id, ...p } of PROBLEM_TYPES) refBatch.set(db.doc(`problemTypes/${id}`), p);
+  if (ACCOUNTS_ONLY) {
+    await refBatch.commit();
+    console.log('Done (accounts only). Sign in with SEED_PASSWORD:');
+    for (const u of USERS.filter((x) => ACCOUNT_UIDS.has(x.uid))) console.log(`  ${u.role.padEnd(8)} ${u.email}`);
+    return;
+  }
   // Yasmine (K2) is away: Ahmed (K1) covers her shippers for 3 days.
   refBatch.set(db.doc('delegations/demo-cover'), {
     fromUid: 'demo-kaccount-2',
