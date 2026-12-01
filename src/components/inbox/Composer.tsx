@@ -15,9 +15,9 @@ import { ALLOWED_MIME, compressImage, imageStorage } from '@/lib/image-storage';
 import { validateExtraFields } from '@/lib/problem-fields';
 import { MAX_IMAGES } from '@/lib/schemas';
 import { tagSoftVar, tagVar } from '@/lib/tags';
-import type { MessageKey } from '@/i18n';
 import s from './inbox.module.css';
 import f from '@/components/forms/forms.module.css';
+import { errorMessage } from '@/lib/errorMessage';
 
 /**
  * New request, sent like a WhatsApp message: pick a tag, type the waybill and
@@ -46,10 +46,7 @@ export function Composer({ shipperId, onCreated, onOpen }: { shipperId: string |
   const extraOk = !pt || validateExtraFields(pt.extraFields, extra).ok;
   const ready = !!shipperId && !!pt && wb.length >= 3 && extraOk && !busy;
 
-  const errText = (err: unknown) => {
-    const key = (err instanceof ApiError ? `errors.${err.code}` : 'errors.generic') as MessageKey;
-    return t(key) !== key ? t(key) : t('errors.generic');
-  };
+  const errText = (err: unknown) => errorMessage(t, err);
 
   function reset() {
     images.forEach((i) => URL.revokeObjectURL(i.url));

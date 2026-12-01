@@ -16,6 +16,7 @@ import { validateExtraFields, type FieldError } from '@/lib/problem-fields';
 import { ImagePicker, type PickedImage } from './ImagePicker';
 import { DuplicateWarning } from './DuplicateWarning';
 import styles from './forms.module.css';
+import { errorMessage } from '@/lib/errorMessage';
 
 export function SingleRequestForm() {
   const { t, locale } = useI18n();
@@ -77,8 +78,7 @@ export function SingleRequestForm() {
         const d = (err.details as { duplicates?: DuplicateMatch[] } | undefined)?.duplicates?.[0];
         if (d) return setDup(d);
       }
-      const key = err instanceof ApiError ? (`errors.${err.code}` as Parameters<typeof t>[0]) : null;
-      toast(key && t(key) !== key ? t(key) : t('errors.generic'), 'error');
+      toast(errorMessage(t, err), 'error');
     } finally {
       setBusy(false);
     }

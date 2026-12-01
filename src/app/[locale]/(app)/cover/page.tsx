@@ -8,7 +8,7 @@ import { useData } from '@/components/providers/DataProvider';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Button, EmptyState, Field, Skeleton, ui } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { clientDb } from '@/lib/firebase';
 import { fromDoc } from '@/lib/client-convert';
 import { isAdmin, isStaff } from '@/lib/permissions';
@@ -16,6 +16,7 @@ import { isDelegationActive } from '@/lib/effective-assignee';
 import { formatDateTime } from '@/lib/time';
 import type { Delegation } from '@/types';
 import styles from '../settings/settings.module.css';
+import { errorMessage } from '@/lib/errorMessage';
 
 function localInput(d: Date): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -66,7 +67,7 @@ export default function CoverPage() {
       setTick((n) => n + 1);
       data.reload();
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : t('errors.generic'), 'error');
+      toast(errorMessage(t, err), 'error');
     } finally {
       setBusy(false);
     }
@@ -78,8 +79,8 @@ export default function CoverPage() {
       await api(`/api/delegations/${id}`, { method: 'DELETE' });
       setTick((n) => n + 1);
       data.reload();
-    } catch {
-      toast(t('errors.generic'), 'error');
+    } catch (err) {
+      toast(errorMessage(t, err), 'error');
     } finally {
       setBusy(false);
     }

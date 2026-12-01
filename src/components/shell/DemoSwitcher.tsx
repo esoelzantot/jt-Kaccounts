@@ -6,6 +6,7 @@ import { useToast } from '@/components/providers/ToastProvider';
 import { demoSignIn } from '@/lib/demo-client';
 import { ROLES, type Role } from '@/types';
 import styles from './demo.module.css';
+import { errorMessage } from '@/lib/errorMessage';
 
 /** Visible only when NEXT_PUBLIC_DEMO_MODE=true: jump between seeded role accounts. */
 export function DemoSwitcher({ current }: { current: Role }) {
@@ -18,8 +19,8 @@ export function DemoSwitcher({ current }: { current: Role }) {
     setBusy(true);
     try {
       await demoSignIn(role);
-    } catch {
-      toast(t('errors.generic'), 'error');
+    } catch (err) {
+      toast(errorMessage(t, err), 'error');
     } finally {
       setBusy(false);
     }

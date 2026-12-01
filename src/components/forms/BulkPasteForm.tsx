@@ -8,12 +8,13 @@ import { useData } from '@/components/providers/DataProvider';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Button, Field, ui } from '@/components/ui';
-import { announceTicketsChanged, api, ApiError } from '@/lib/api';
+import { announceTicketsChanged, api } from '@/lib/api';
 import { BULK_MAX, parseBulk, safeRegex } from '@/lib/bulk-parse';
 import type { DuplicateMatch } from '@/lib/duplicates';
 import { isStaff } from '@/lib/permissions';
 import { validateExtraFields } from '@/lib/problem-fields';
 import styles from './forms.module.css';
+import { errorMessage } from '@/lib/errorMessage';
 
 export function BulkPasteForm() {
   const { t, locale } = useI18n();
@@ -76,8 +77,7 @@ export function BulkPasteForm() {
       toast(t('bulk.result', { created: res.created.length, skipped: res.skipped.length }));
       router.push(`/${locale}/requests`);
     } catch (err) {
-      const key = err instanceof ApiError ? (`errors.${err.code}` as Parameters<typeof t>[0]) : null;
-      toast(key && t(key) !== key ? t(key) : t('errors.generic'), 'error');
+      toast(errorMessage(t, err), 'error');
     } finally {
       setBusy(false);
     }

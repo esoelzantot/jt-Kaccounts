@@ -13,15 +13,15 @@ import { TagChip } from '@/components/inbox/TagChip';
 import { useTicketDetail } from '@/hooks/useTicketDetail';
 import { useNow } from '@/hooks/useNow';
 import { COMPACT_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
-import { announceTicketsChanged, api, ApiError } from '@/lib/api';
+import { announceTicketsChanged, api } from '@/lib/api';
 import { imageStorage } from '@/lib/image-storage';
 import { canTransition, isStaff } from '@/lib/permissions';
 import { isReplyClockStatus } from '@/lib/sla';
 import { formatDateTime } from '@/lib/time';
 import { TICKET_STATUSES, type TicketStatus } from '@/types';
-import type { MessageKey } from '@/i18n';
 import { Timeline } from './Timeline';
 import styles from './drawer.module.css';
+import { errorMessage } from '@/lib/errorMessage';
 
 function toLocalInput(d: Date | null): string {
   if (!d) return '';
@@ -67,10 +67,7 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
     if (el) el.scrollTop = el.scrollHeight;
   }, [timeline.length, ticketId]);
 
-  const errorText = (err: unknown) => {
-    const key = `errors.${err instanceof ApiError ? err.code : ''}` as MessageKey;
-    return t(key) !== key ? t(key) : t('errors.generic');
-  };
+  const errorText = (err: unknown) => errorMessage(t, err);
 
   async function send() {
     if (!ticket || (!text.trim() && !images.length)) return;

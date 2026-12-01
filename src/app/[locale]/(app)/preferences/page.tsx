@@ -11,6 +11,7 @@ import { DEFAULT_CHANNEL_PREFS } from '@/lib/defaults';
 import { isIos, isStandalone, usePush } from '@/hooks/usePush';
 import type { ChannelPrefs, Locale } from '@/types';
 import styles from '../settings/settings.module.css';
+import { errorMessage } from '@/lib/errorMessage';
 
 export default function PreferencesPage() {
   const { t, locale } = useI18n();
@@ -39,8 +40,8 @@ export default function PreferencesPage() {
         document.cookie = `locale=${lang};path=/;max-age=31536000`;
         router.push(`/${lang}/preferences`);
       }
-    } catch {
-      toast(t('errors.generic'), 'error');
+    } catch (err) {
+      toast(errorMessage(t, err), 'error');
     } finally {
       setBusy(false);
     }

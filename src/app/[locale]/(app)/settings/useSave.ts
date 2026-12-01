@@ -3,8 +3,8 @@
 import { useCallback, useState } from 'react';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { useToast } from '@/components/providers/ToastProvider';
-import { api, ApiError } from '@/lib/api';
-import type { MessageKey } from '@/i18n';
+import { api } from '@/lib/api';
+import { errorMessage } from '@/lib/errorMessage';
 
 /** Calls an admin endpoint with toast feedback. */
 export function useSave() {
@@ -19,9 +19,7 @@ export function useSave() {
         toast(t('settings.saved'));
         return res;
       } catch (err) {
-        const key = (err instanceof ApiError ? `errors.${err.code}` : 'errors.generic') as MessageKey;
-        const msg = t(key) !== key ? t(key) : err instanceof ApiError && err.message ? err.message : t('errors.generic');
-        toast(msg, 'error');
+        toast(errorMessage(t, err), 'error');
         return null;
       } finally {
         setBusy(false);
