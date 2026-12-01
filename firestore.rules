@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// Every write goes through authenticated route handlers using firebase-admin,
+// which bypasses these rules. Clients may only read, scoped by custom claims:
+//   request.auth.token.role      : 'shipper' | 'kaccount' | 'admin'
+//   request.auth.token.shipperId : shipper's company id (shippers only)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function role() { return request.auth.token.role; }
+    function isStaff() { return signedIn() && (role() == 'kaccount' || role() == 'admin'); }
+    function isShipper() { return signedIn() && role() == 'shipper'; }
+    function myShipperId() { return request.auth.token.shipperId; }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /settings/global {
+      allow read: if signedIn();
+    }
+
+    match /problemTypes/{id} {
+      allow read: if signedIn();
+    }
+
+    match /shippers/{shipperId} {
+      allow read: if isStaff() || (isShipper() && shipperId == myShipperId());
+    }
+
+    match /users/{uid} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
+
+      match /devices/{deviceId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /delegations/{id} {
+      allow read: if isStaff();
+    }
+
+    // Shippers read their own stats for their dashboard (queries must filter shipperId == claim).
+    match /stats/{id} {
+      allow read: if isStaff() || (isShipper() && resource.data.shipperId == myShipperId());
+    }
+
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.toUid == request.auth.uid;
+    }
+
+    match /tickets/{ticketId} {
+      // Shipper list queries must filter on shipperId == their claim.
+      allow read: if isStaff() || (isShipper() && resource.data.shipperId == myShipperId());
+
+      // Events carry a denormalized shipperId so no get() is needed.
+      match /events/{eventId} {
+        allow read: if isStaff() || (isShipper() && resource.data.shipperId == myShipperId());
+      }
+
+      // Staff only. Shippers can never read internal notes.
+      match /internalNotes/{noteId} {
+        allow read: if isStaff();
+      }
+    }
+  }
+}

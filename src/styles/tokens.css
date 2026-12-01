@@ -1,0 +1,135 @@
+/* Design tokens. Light theme is the default; [data-theme='dark'] is ready
+   for a future toggle (all components consume tokens only). */
+:root {
+  --font-sans: var(--font-plex-arabic), 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace;
+
+  /* J&T Express brand: logo red #EC1C24; accents from the mascot
+     (blush cheeks, denim jeans). Neutrals are crisp cool greys. */
+  --brand-red: #ec1c24;
+  --brand-red-deep: #b5121a;
+  --brand-blush: #fbe3e6;
+  --brand-denim: #3b6cb4;
+
+  /* Surfaces */
+  --bg: #f5f5f7;
+  --bg-elevated: #fbfbfc;
+  --surface: #ffffff;
+  --surface-muted: #f8f8fa;
+  --surface-sunken: #efeff2;
+  --border: #e7e7ec;
+  --border-strong: #d3d3da;
+
+  /* Text */
+  --ink: #18181b;
+  --ink-soft: #4b4b55;
+  --ink-muted: #7f7f8a;
+  --ink-inverse: #ffffff;
+
+  /* Brand */
+  --primary: #ec1c24;
+  --primary-hover: #cf141c;
+  --primary-soft: #fde8e9;
+  --primary-ink: #ffffff;
+  --focus: #ff5a61;
+  --accent: var(--brand-denim);
+  --accent-soft: #e7eef9;
+
+  /* Semantic (danger is a deeper crimson and always ships with an icon/label,
+     so it never reads as "just the brand colour") */
+  --success: #1e8a4c;
+  --success-soft: #e3f5ea;
+  --warning: #b46a00;
+  --warning-soft: #fff1da;
+  --danger: #b5121a;
+  --danger-soft: #fde4e5;
+  --info: var(--brand-denim);
+  --info-soft: #e7eef9;
+  --neutral-soft: #eeeef1;
+
+  /* Status badges */
+  --st-new-bg: #efeafe;
+  --st-new-fg: #5b3fc4;
+  --st-us-bg: var(--warning-soft);
+  --st-us-fg: var(--warning);
+  --st-shipper-bg: var(--info-soft);
+  --st-shipper-fg: var(--info);
+  --st-resolved-bg: var(--success-soft);
+  --st-resolved-fg: var(--success);
+  --st-closed-bg: var(--neutral-soft);
+  --st-closed-fg: var(--ink-muted);
+
+  /* Tags: validated categorical slots (fixed per tag). */
+  --tag-1: #2a78d6;
+  --tag-2: #eb6834;
+  --tag-3: #1baf7a;
+  --tag-4: #eda100;
+  --tag-5: #e87ba4;
+  --tag-6: #008300;
+  --tag-7: #6250d6;
+  --tag-8: #e34948;
+  --tag-1-soft: #e6f0fb;
+  --tag-2-soft: #fdece4;
+  --tag-3-soft: #e2f6ee;
+  --tag-4-soft: #fdf3dc;
+  --tag-5-soft: #fcebf2;
+  --tag-6-soft: #e0f1e0;
+  --tag-7-soft: #ebe8fa;
+  --tag-8-soft: #fbe6e6;
+
+  /* Chat surfaces */
+  --wallpaper: #f1f1f4;
+  --bubble-in: #ffffff;
+  --bubble-out: #fdecee;
+  --bubble-note: #fff4dc;
+
+  /* Shape & depth */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgb(20 20 30 / 0.05);
+  --shadow-md: 0 1px 2px rgb(20 20 30 / 0.04), 0 8px 24px rgb(20 20 30 / 0.06);
+  --shadow-lg: 0 12px 40px rgb(20 20 30 / 0.18);
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --gutter: clamp(16px, 3vw, 32px);
+
+  --tap: 44px;
+  --header-h: 64px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #181312;
+  --bg-elevated: #1f1918;
+  --surface: #241d1c;
+  --surface-muted: #2a2221;
+  --surface-sunken: #1c1615;
+  --border: #3a302e;
+  --border-strong: #4a3e3b;
+  --ink: #f3ece8;
+  --ink-soft: #cbbfb9;
+  --ink-muted: #9b8f89;
+  --ink-inverse: #1b1514;
+  --primary: #ff4a51;
+  --primary-hover: #ff6a70;
+  --primary-soft: #3a1416;
+  --primary-ink: #1b1514;
+  --success-soft: #1d3326;
+  --warning-soft: #3a2a12;
+  --danger-soft: #3d1c1f;
+  --info-soft: #1f2a33;
+  --neutral-soft: #2e2725;
+  --st-new-bg: #2c2440;
+  --st-new-fg: #b9a7ef;
+  color-scheme: dark;
+}

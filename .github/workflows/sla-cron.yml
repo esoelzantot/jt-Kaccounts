@@ -1,0 +1,21 @@
+# Free scheduler for the SLA / reminder / auto-close job (Spark has no Cloud Scheduler).
+# Repository secrets: APP_URL (e.g. https://shipper-desk.vercel.app) and CRON_SECRET.
+# GitHub may delay scheduled runs by a few minutes; open staff tabs also ping the
+# endpoint every 30s when something on screen is due, and the job is idempotent.
+name: SLA check
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call /api/cron/sla-check
+        run: |
+          curl --fail --silent --show-error -X POST \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/cron/sla-check"

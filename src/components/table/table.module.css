@@ -1,0 +1,182 @@
+.scroller {
+  overflow-x: auto;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+}
+
+.table th {
+  position: sticky;
+  inset-block-start: 0;
+  padding: 12px 12px;
+  text-align: start;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--ink-muted);
+  background: var(--surface-muted);
+  border-block-end: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table th:first-child {
+  border-start-start-radius: var(--radius-md);
+}
+
+.table th:last-child {
+  border-start-end-radius: var(--radius-md);
+}
+
+.table td {
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  transition: background 120ms var(--ease);
+}
+
+.table tbody tr:hover {
+  background: var(--surface-muted);
+}
+
+.table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.rowOverdue td:first-child {
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+[dir='rtl'] .rowOverdue td:first-child {
+  box-shadow: inset -3px 0 0 var(--danger);
+}
+
+.sortBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+.sortBtn:hover {
+  color: var(--ink);
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+.clip {
+  display: block;
+  max-inline-size: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col_problem .clip {
+  max-inline-size: 16ch;
+}
+
+.date {
+  display: grid;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.waybillCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.waybill {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.86rem;
+  letter-spacing: 0.01em;
+}
+
+.tiny {
+  padding: 3px 5px;
+}
+
+.statusCell {
+  display: inline-grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.reminder {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.reminderDue {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.col_index {
+  inline-size: 44px;
+}
+
+.col_view {
+  inline-size: 52px;
+  text-align: center;
+}
+
+.col_note .clip,
+.col_reply .clip {
+  max-inline-size: 22ch;
+}
+
+/* Narrower desktops/tablets: drop the least important columns before cards take over (< 768px).
+   Everything hidden here is still in the drawer. */
+@media (max-width: 1240px) {
+  .col_note {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .col_reminder,
+  .col_index,
+  .col_reply {
+    display: none;
+  }
+}
+
+.skeleton {
+  display: grid;
+  gap: 2px;
+  padding: 8px 4px;
+}
+
+.skelRow {
+  display: grid;
+  grid-template-columns: 24px 1.2fr 1fr 1.4fr 90px;
+  gap: 20px;
+  align-items: center;
+  padding: 14px 8px;
+  border-block-end: 1px solid var(--border);
+}
