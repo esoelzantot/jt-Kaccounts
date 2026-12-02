@@ -62,7 +62,8 @@ export function Composer({ shipperId, onCreated, onOpen }: { shipperId: string |
     if (!shipperId || !pt) return;
     setBusy(true);
     try {
-      if (!opts.force && !opts.followUpOfTicketId) {
+      // Only pre-check when images would be uploaded first; otherwise the create call answers 409 duplicate itself.
+      if (images.length && !opts.force && !opts.followUpOfTicketId) {
         const { duplicates } = await api<{ duplicates: DuplicateMatch[] }>('/api/tickets/duplicates', { body: { waybills: [wb], shipperId } });
         if (duplicates[0]) {
           setDup(duplicates[0]);

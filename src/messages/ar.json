@@ -127,7 +127,9 @@
     "kaccount_required": "اختار K Account.",
     "delegation_staff_only": "التغطية متاحة للموظفين بس.",
     "internal_notes_staff_only": "الملاحظات الداخلية للموظفين بس.",
-    "own_delegations_only": "تقدر تنهي التغطية بتاعتك بس."
+    "own_delegations_only": "تقدر تنهي التغطية بتاعتك بس.",
+    "timeout": "السيرفر اتأخر في الرد. اتأكد إن الطلب ما اتسجلش قبل ما تبعته تاني.",
+    "account_disabled": "الحساب ده متوقف. كلّم الأدمن."
   },
   "form": {
     "newTitle": "طلب جديد",

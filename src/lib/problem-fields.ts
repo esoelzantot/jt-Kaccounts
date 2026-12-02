@@ -1,4 +1,5 @@
 import type { ExtraField, ExtraValues } from '@/types';
+import { toLatinDigits } from './digits';
 
 export interface FieldError {
   key: string;
@@ -15,13 +16,14 @@ export function validateExtraFields(
   for (const f of fields) {
     const raw = values[f.key];
     const str = raw === undefined || raw === null ? '' : String(raw).trim();
+    const num = toLatinDigits(str).replace(/,/g, '');
     if (!str) {
       if (f.required) errors.push({ key: f.key, code: 'required' });
       continue;
     }
     if (f.type === 'number') {
-      const n = Number(str.replace(/,/g, ''));
-      if (!Number.isFinite(n)) {
+      const n = Number(num);
+      if (!num || !Number.isFinite(n)) {
         errors.push({ key: f.key, code: 'number' });
         continue;
       }

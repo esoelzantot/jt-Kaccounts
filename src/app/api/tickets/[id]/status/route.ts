@@ -11,3 +11,6 @@ export const POST = route<Ctx>(async (req, { params }) => {
   const { to, note } = await parseBody(req, statusSchema);
   return changeStatus(user, id, to, note);
 });
+
+// Firestore round trips from a cold start can exceed short platform defaults.
+export const maxDuration = 30;

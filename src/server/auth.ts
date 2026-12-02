@@ -5,6 +5,7 @@ import { ROLES } from '@/types';
 import { adminAuth } from './firebaseAdmin';
 import { HttpError } from './http';
 import { rateLimit } from './rateLimit';
+import { isUserDisabled } from './services/reference';
 
 export interface AuthUser {
   uid: string;
@@ -46,6 +47,8 @@ export async function requireUser(req: Request, roles?: readonly Role[], opts: {
   if (roles && !roles.includes(user.role)) throw new HttpError(403, 'forbidden_role');
   if (opts.mutation ?? req.method !== 'GET') rateLimit(`u:${user.uid}`);
   if (user.role === 'shipper' && !user.shipperId) throw new HttpError(403, 'shipper_unlinked');
+  // An ID token stays valid for up to an hour after an admin disables the account.
+  if (await isUserDisabled(user.uid)) throw new HttpError(403, 'account_disabled');
   return user;
 }
 

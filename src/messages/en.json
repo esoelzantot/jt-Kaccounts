@@ -127,7 +127,9 @@
     "kaccount_required": "Pick a K Account.",
     "delegation_staff_only": "Cover is for staff only.",
     "internal_notes_staff_only": "Internal notes are for staff only.",
-    "own_delegations_only": "You can only end your own cover."
+    "own_delegations_only": "You can only end your own cover.",
+    "timeout": "The server took too long to answer. Check whether the request was saved before sending it again.",
+    "account_disabled": "This account is disabled. Contact an admin."
   },
   "form": {
     "newTitle": "New request",

@@ -45,7 +45,8 @@ export function SingleRequestForm() {
   async function submit(opts: { force?: boolean; followUpOfTicketId?: string } = {}) {
     setBusy(true);
     try {
-      if (!opts.force && !opts.followUpOfTicketId) {
+      // Only pre-check when images would be uploaded first; otherwise the create call answers 409 duplicate itself.
+      if (images.length && !opts.force && !opts.followUpOfTicketId) {
         const { duplicates } = await api<{ duplicates: DuplicateMatch[] }>('/api/tickets/duplicates', {
           body: { waybills: [normalized], ...(staff ? { shipperId } : {}) },
         });

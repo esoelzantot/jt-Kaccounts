@@ -1,7 +1,8 @@
+import { toLatinDigits } from './digits';
 export const BULK_MAX = 50;
 
 export function normalizeWaybill(raw: string): string {
-  return raw.trim().replace(/\s+/g, '').toUpperCase();
+  return toLatinDigits(raw).trim().replace(/\s+/g, '').toUpperCase();
 }
 
 /** Builds a RegExp from settings; returns null for empty or invalid patterns. */

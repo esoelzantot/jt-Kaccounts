@@ -85,6 +85,8 @@ async function processWarnings(now: Date): Promise<number> {
       const fresh = await tx.get(doc.ref);
       const data = revive<Ticket>(fresh.data());
       if (!fresh.exists || data.warnNotified || !REPLY_CLOCK_STATUSES.includes(data.status)) return null;
+      // The clock may have restarted since the query ran.
+      if (!data.replyWarnAt || data.replyWarnAt.getTime() > now.getTime()) return null;
       tx.update(doc.ref, { warnNotified: true });
       return data;
     });
@@ -103,9 +105,10 @@ async function processReminders(now: Date): Promise<number> {
     const t = await db.runTransaction(async (tx) => {
       const fresh = await tx.get(doc.ref);
       const data = revive<Ticket>(fresh.data());
-      if (!fresh.exists || data.reminderNotified || !data.reminderAt) return null;
+      if (!fresh.exists || data.reminderNotified || !data.reminderAt || data.reminderAt.getTime() > now.getTime()) return null;
       tx.update(doc.ref, { reminderNotified: true });
-      return data;
+      // A closed request needs no nudge; just retire the reminder.
+      return data.status === 'closed' ? null : data;
     });
     if (!t) continue;
     count++;

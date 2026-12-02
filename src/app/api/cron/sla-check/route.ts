@@ -16,3 +16,5 @@ async function handler(req: Request) {
 
 export const GET = route(handler);
 export const POST = route(handler);
+
+export const maxDuration = 60;

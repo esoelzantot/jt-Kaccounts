@@ -55,17 +55,25 @@ export async function updateUser(input: z.infer<typeof updateUserSchema>): Promi
     ...(input.name ? { displayName: input.name } : {}),
     ...(input.disabled !== undefined ? { disabled: input.disabled } : {}),
   });
-  if (input.role !== undefined || input.shipperId !== undefined) {
-    await setClaims(input.uid, role, shipperId);
-    // Force clients to pick up the new claims on next token refresh.
-    await adminAuth().revokeRefreshTokens(input.uid);
-  }
+  const claimsChanged = input.role !== undefined || input.shipperId !== undefined;
+  if (claimsChanged) await setClaims(input.uid, role, shipperId);
+  // New claims, or a disabled account: end existing sessions on next token refresh.
+  if (claimsChanged || input.disabled === true) await adminAuth().revokeRefreshTokens(input.uid);
   await ref.update({
     role,
     shipperId,
     ...(input.name ? { name: input.name } : {}),
     ...(input.disabled !== undefined ? { disabled: input.disabled } : {}),
   });
+  // Shippers show their K account's name from a denormalized copy.
+  if (input.name && role !== 'shipper') {
+    const owned = await adminDb().collection('shippers').where('primaryKAccountUid', '==', input.uid).get();
+    if (!owned.empty) {
+      const batch = adminDb().batch();
+      owned.docs.forEach((d) => batch.update(d.ref, { primaryKAccountName: input.name }));
+      await batch.commit();
+    }
+  }
   invalidate();
 }
 

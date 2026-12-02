@@ -30,7 +30,9 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
   }
   const data = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string; details?: unknown } };
   if (!res.ok) {
-    throw new ApiError(res.status, data.error?.code ?? 'internal', data.error?.message ?? res.statusText, data.error?.details);
+    // No JSON envelope: the platform answered, not our handler (timeout, crash, cold-start failure).
+    const fallback = res.status === 504 || res.status === 408 ? 'timeout' : res.status === 502 || res.status === 503 ? 'unavailable' : `http_${res.status}`;
+    throw new ApiError(res.status, data.error?.code ?? fallback, data.error?.message ?? res.statusText, data.error?.details);
   }
   return data as T;
 }

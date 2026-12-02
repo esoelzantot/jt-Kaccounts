@@ -1,4 +1,5 @@
 import 'server-only';
+import { after } from 'next/server';
 import type { NotificationType } from '@/types';
 import { renderNotification } from '@/lib/notification-text';
 import { emailChannel } from '../channels/email';
@@ -9,6 +10,24 @@ import { whatsappChannel } from '../channels/whatsapp';
 import { getUsers } from './reference';
 
 const CHANNELS: NotificationChannel[] = [inAppChannel, pushChannel, emailChannel, whatsappChannel];
+
+/**
+ * Runs follow-up work (recipient lookup + notifications) after the response is
+ * sent, so a saved mutation answers fast and can never fail because of it.
+ * On Vercel, after() keeps the function alive until the task ends.
+ * Outside a request (scripts, tests) it simply runs now.
+ */
+export function inBackground(task: () => Promise<unknown>): void {
+  const safe = () =>
+    task().catch((err: unknown) => {
+      console.error('[background] task failed', err);
+    });
+  try {
+    after(safe);
+  } catch {
+    void safe();
+  }
+}
 
 export interface NotifyInput {
   toUids: (string | null | undefined)[];

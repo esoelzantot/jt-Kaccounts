@@ -70,6 +70,11 @@ export async function getUsers(uids: string[]): Promise<UserProfile[]> {
     .map((u) => ({ ...u, uid: u.id, channelPrefs: { ...DEFAULT_CHANNEL_PREFS, ...u.channelPrefs }, locale: u.locale ?? 'ar' }));
 }
 
+/** Cached per instance for the TTL; updateUser() clears the cache on its own instance. */
+export function isUserDisabled(uid: string): Promise<boolean> {
+  return cached(`disabled:${uid}`, async () => (await adminDb().doc(`users/${uid}`).get()).get('disabled') === true);
+}
+
 export async function getUserName(uid: string): Promise<string> {
   return cached(`name:${uid}`, async () => (await getUsers([uid]))[0]?.name ?? '');
 }

@@ -8,3 +8,6 @@ export const POST = route(async (req) => {
   const input = await parseBody(req, createTicketSchema);
   return createTicket(user, input);
 });
+
+// Firestore round trips from a cold start can exceed short platform defaults.
+export const maxDuration = 30;

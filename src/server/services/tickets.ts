@@ -16,7 +16,7 @@ import { revive } from '../convert';
 import { adminDb } from '../firebaseAdmin';
 import { forbidden, HttpError, notFound } from '../http';
 import { assertOwnImages } from '../storage/cloudinary';
-import { notify } from './notifications';
+import { inBackground, notify } from './notifications';
 import { getDelegationsFrom, getProblemType, getSettings, getShipper, getShipperUserUids, getUserName } from './reference';
 import { writeStats } from './stats';
 
@@ -194,13 +194,15 @@ export async function createTicket(user: AuthUser, input: CreateTicketInput): Pr
   writeStats(batch, doc.statsKey, deltaForCreate(doc));
   await batch.commit();
 
-  const who = await assignee(shipper, now);
-  await notify({
-    toUids: [who.uid],
-    type: 'ticket_created',
-    ticketId: ref.id,
-    params: { waybill, shipper: shipper.name, ...problemParams(pt) },
-    exceptUid: user.uid,
+  inBackground(async () => {
+    const who = await assignee(shipper, now);
+    await notify({
+      toUids: [who.uid],
+      type: 'ticket_created',
+      ticketId: ref.id,
+      params: { waybill, shipper: shipper.name, ...problemParams(pt) },
+      exceptUid: user.uid,
+    });
   });
   return { ticketId: ref.id, followUp: false };
 }
@@ -250,13 +252,15 @@ export async function bulkCreate(
   writeStats(batch, key, mergeDeltas(...deltas));
   await batch.commit();
 
-  const who = await assignee(shipper, now);
-  await notify({
-    toUids: [who.uid],
-    type: 'ticket_created',
-    ticketId: created.length === 1 ? created[0]!.id : null,
-    params: { count: String(created.length), waybill: created[0]?.waybill ?? '', shipper: shipper.name, ...problemParams(pt) },
-    exceptUid: user.uid,
+  inBackground(async () => {
+    const who = await assignee(shipper, now);
+    await notify({
+      toUids: [who.uid],
+      type: 'ticket_created',
+      ticketId: created.length === 1 ? created[0]!.id : null,
+      params: { count: String(created.length), waybill: created[0]?.waybill ?? '', shipper: shipper.name, ...problemParams(pt) },
+      exceptUid: user.uid,
+    });
   });
   return { created, skipped: input.duplicateMode === 'skip' ? dups : [] };
 }
@@ -340,12 +344,14 @@ export async function replyToTicket(
   });
 
   const params = { waybill: result.t.waybill, preview: result.preview, shipper: result.shipper.name };
-  if (staffSide) {
-    await notify({ toUids: await getShipperUserUids(result.t.shipperId), type: 'staff_reply', ticketId, params, exceptUid: user.uid });
-  } else {
-    const who = await assignee(result.shipper, now);
-    await notify({ toUids: [who.uid], type: 'shipper_reply', ticketId, params, exceptUid: user.uid });
-  }
+  inBackground(async () => {
+    if (staffSide) {
+      await notify({ toUids: await getShipperUserUids(result.t.shipperId), type: 'staff_reply', ticketId, params, exceptUid: user.uid });
+    } else {
+      const who = await assignee(result.shipper, now);
+      await notify({ toUids: [who.uid], type: 'shipper_reply', ticketId, params, exceptUid: user.uid });
+    }
+  });
   return { status: result.to };
 }
 
@@ -371,12 +377,14 @@ export async function changeStatus(user: AuthUser, ticketId: string, to: TicketS
   });
 
   const params = { waybill: result.waybill, status: to };
-  if (isStaff(user.role)) {
-    await notify({ toUids: await getShipperUserUids(result.shipperId), type: 'status_changed', ticketId, params, exceptUid: user.uid });
-  } else {
-    const who = await assignee(await getShipper(result.shipperId), now);
-    await notify({ toUids: [who.uid], type: 'status_changed', ticketId, params, exceptUid: user.uid });
-  }
+  inBackground(async () => {
+    if (isStaff(user.role)) {
+      await notify({ toUids: await getShipperUserUids(result.shipperId), type: 'status_changed', ticketId, params, exceptUid: user.uid });
+    } else {
+      const who = await assignee(await getShipper(result.shipperId), now);
+      await notify({ toUids: [who.uid], type: 'status_changed', ticketId, params, exceptUid: user.uid });
+    }
+  });
   return { status: to };
 }
 

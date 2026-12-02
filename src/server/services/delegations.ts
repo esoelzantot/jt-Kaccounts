@@ -5,7 +5,7 @@ import { formatDateTime } from '@/lib/time';
 import type { AuthUser } from '../auth';
 import { adminDb } from '../firebaseAdmin';
 import { forbidden, HttpError, notFound } from '../http';
-import { notify } from './notifications';
+import { inBackground, notify } from './notifications';
 import { getUsers, invalidate } from './reference';
 import { eventDoc } from './tickets';
 
@@ -57,18 +57,20 @@ export async function createDelegation(
   });
   invalidate(`delegFrom:${from.uid}`);
 
-  await logOnOpenTickets(from.uid, user, {
-    action: 'assigned',
-    fromName: from.name,
-    toName: to.name,
-    startAt: startAt.toISOString(),
-    endAt: endAt.toISOString(),
-  });
-  await notify({
-    toUids: [to.uid],
-    type: 'delegate_assigned',
-    params: { fromName: from.name, until: formatDateTime(endAt, to.locale) },
-    exceptUid: user.uid === to.uid ? to.uid : undefined,
+  inBackground(async () => {
+    await logOnOpenTickets(from.uid, user, {
+      action: 'assigned',
+      fromName: from.name,
+      toName: to.name,
+      startAt: startAt.toISOString(),
+      endAt: endAt.toISOString(),
+    });
+    await notify({
+      toUids: [to.uid],
+      type: 'delegate_assigned',
+      params: { fromName: from.name, until: formatDateTime(endAt, to.locale) },
+      exceptUid: user.uid,
+    });
   });
   return { id: ref.id };
 }
@@ -84,6 +86,10 @@ export async function endDelegation(user: AuthUser, id: string): Promise<void> {
   const now = new Date();
   await ref.update({ endAt: now, endedByUid: user.uid });
   invalidate(`delegFrom:${fromUid}`);
-  const [from, to] = await getUsers([fromUid, toUid]);
-  await logOnOpenTickets(fromUid, user, { action: 'ended', fromName: from?.name ?? '', toName: to?.name ?? '', startAt: null, endAt: now.toISOString() });
+  inBackground(async () => {
+    // getUsers skips missing profiles, so match by uid rather than by position.
+    const users = await getUsers([fromUid, toUid]);
+    const name = (uid: string) => users.find((u) => u.uid === uid)?.name ?? '';
+    await logOnOpenTickets(fromUid, user, { action: 'ended', fromName: name(fromUid), toName: name(toUid), startAt: null, endAt: now.toISOString() });
+  });
 }
