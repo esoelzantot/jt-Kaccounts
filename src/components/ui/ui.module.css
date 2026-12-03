@@ -6,26 +6,28 @@
   gap: 8px;
   min-height: var(--tap);
   padding-inline: 18px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--ink);
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   white-space: nowrap;
+  box-shadow: var(--shadow-xs);
   transition:
-    background 150ms var(--ease),
-    border-color 150ms var(--ease),
-    transform 150ms var(--ease);
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
   text-decoration: none;
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--surface-muted);
+  background: var(--surface-hover);
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.97);
 }
 
 .btn:disabled {
@@ -40,11 +42,14 @@
 
 .primary:hover:not(:disabled) {
   background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 28%, transparent);
 }
 
 .ghost {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
 }
 
 .ghost:hover:not(:disabled) {
@@ -56,10 +61,15 @@
   border-color: color-mix(in srgb, var(--danger) 35%, transparent);
 }
 
+.danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
 .small {
   min-height: 36px;
   padding-inline: 12px;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
 }
 
 .iconBtn {
@@ -72,11 +82,20 @@
   background: transparent;
   color: var(--ink-soft);
   position: relative;
+  text-decoration: none;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 .iconBtn:hover {
   background: var(--surface-sunken);
   color: var(--ink);
+}
+
+.iconBtn:active {
+  transform: scale(0.92);
 }
 
 /* ---------- Form fields ---------- */
@@ -120,16 +139,27 @@
   border: 1px solid var(--border-strong);
   background: var(--surface);
   transition:
-    border-color 150ms var(--ease),
-    box-shadow 150ms var(--ease);
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.input:hover,
+.select:hover,
+.textarea:hover {
+  border-color: color-mix(in srgb, var(--ink-muted) 60%, var(--border-strong));
 }
 
 .input:focus,
 .select:focus,
 .textarea:focus {
   outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-soft);
+  border-color: var(--focus);
+  box-shadow: var(--ring);
+}
+
+.input[aria-invalid='true'],
+.textarea[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 
 .textarea {
@@ -174,7 +204,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .cardPad {
@@ -185,13 +215,20 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 5px;
+  padding: 3px 9px;
   border-radius: var(--radius-pill);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
-  line-height: 1.3;
+  line-height: 1.35;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.badgeSmall {
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  gap: 4px;
 }
 
 .st_new {
@@ -213,6 +250,11 @@
 .st_closed {
   background: var(--st-closed-bg);
   color: var(--st-closed-fg);
+}
+
+.st_overdue {
+  background: var(--st-overdue-bg);
+  color: var(--st-overdue-fg);
 }
 
 .urgent {
@@ -339,6 +381,28 @@
   box-shadow: var(--shadow-sm);
 }
 
+.segmentedIcons button span {
+  font-size: var(--text-sm);
+}
+
+/* ---------- Keyboard hint ---------- */
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  border-block-end-width: 2px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
 .segmentedInternal[aria-pressed='true'] {
   color: var(--warning) !important;
 }
@@ -347,7 +411,8 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(30 18 15 / 0.32);
+  background: color-mix(in srgb, #0b0d12 42%, transparent);
+  backdrop-filter: blur(2px);
   z-index: 50;
   animation: fade 160ms ease-out;
 }

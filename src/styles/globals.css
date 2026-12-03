@@ -20,6 +20,17 @@ body {
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--focus) 26%, transparent);
+}
+
+/* Thin, theme-aware scrollbars (panels scroll a lot in the inbox). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 h1,
@@ -31,14 +42,16 @@ p {
 }
 
 h1 {
-  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.65rem);
+  font-size: clamp(var(--text-xl), 1.1rem + 0.8vw, var(--text-2xl));
   font-weight: 700;
+  line-height: 1.25;
   letter-spacing: -0.01em;
 }
 
 h2 {
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   font-weight: 650;
+  line-height: 1.35;
 }
 
 a {
@@ -64,6 +77,7 @@ button:disabled {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+  border-radius: var(--radius-xs);
 }
 
 img {
@@ -74,6 +88,15 @@ img {
 /* Western digits for waybills, times and counters in both locales. */
 .num {
   font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
+/* Waybill numbers: mono, LTR, easy to read back over the phone. */
+.waybill {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.02em;
   unicode-bidi: isolate;
   direction: ltr;
 }
@@ -95,7 +118,9 @@ img {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

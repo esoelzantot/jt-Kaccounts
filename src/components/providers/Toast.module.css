@@ -15,18 +15,44 @@
   gap: 10px;
   max-width: min(480px, 100%);
   padding: 12px 16px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--ink);
   color: var(--ink-inverse);
   box-shadow: var(--shadow-lg);
-  font-size: 0.9rem;
-  animation: rise 180ms ease-out;
+  font-size: var(--text-md);
+  font-weight: 500;
+  animation: rise var(--dur) var(--ease);
   pointer-events: auto;
+}
+
+/* Success keeps the calm ink surface; the icon carries the meaning. */
+.toast svg {
+  flex: none;
+  color: var(--success);
+}
+
+:root[data-theme='dark'] .toast svg {
+  color: #13773b;
 }
 
 .error {
   background: var(--danger);
   color: #fff;
+}
+
+.error svg {
+  color: inherit !important;
+}
+
+:root[data-theme='dark'] .error {
+  color: var(--ink-inverse);
+}
+
+/* Phones: sit above the bottom tab bar. */
+@media (max-width: 1023px) {
+  .stack {
+    inset-block-end: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom));
+  }
 }
 
 @keyframes rise {

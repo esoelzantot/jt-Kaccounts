@@ -7,7 +7,7 @@
   padding: 24px 16px;
   background:
     radial-gradient(900px 420px at 50% -12%, color-mix(in srgb, var(--brand-red) 18%, transparent), transparent 70%),
-    linear-gradient(180deg, #fff, var(--bg));
+    linear-gradient(180deg, var(--surface), var(--bg));
 }
 
 .card {
@@ -23,7 +23,7 @@
   padding: 20px;
   margin: -8px -8px 0;
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--brand-blush), #fff 70%);
+  background: linear-gradient(135deg, var(--primary-soft), var(--surface) 70%);
   overflow: hidden;
   min-block-size: 132px;
 }

@@ -26,9 +26,9 @@
 }
 
 .tabs a[aria-current='page'] {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-ink);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ink-inverse);
 }
 
 .form {
@@ -61,9 +61,9 @@
 }
 
 .day[aria-pressed='true'] {
-  background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .actions {

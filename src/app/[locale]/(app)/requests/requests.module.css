@@ -50,9 +50,9 @@
 }
 
 .tab[aria-selected='true'] {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-ink);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ink-inverse);
 }
 
 .count {
@@ -67,7 +67,7 @@
 }
 
 .tab[aria-selected='true'] .count {
-  background: rgb(255 255 255 / 0.22);
+  background: color-mix(in srgb, currentColor 22%, transparent);
   color: inherit;
 }
 

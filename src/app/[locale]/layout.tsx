@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
-import { IBM_Plex_Sans_Arabic } from 'next/font/google';
+import { IBM_Plex_Mono, IBM_Plex_Sans_Arabic } from 'next/font/google';
+import { THEME_SCRIPT } from '@/lib/theme';
 import { dirOf, getMessages, isLocale } from '@/i18n';
 import { LOCALES } from '@/types';
 import { I18nProvider } from '@/components/providers/I18nProvider';
@@ -12,6 +13,14 @@ const plex = IBM_Plex_Sans_Arabic({
   subsets: ['arabic', 'latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-plex-arabic',
+  display: 'swap',
+});
+
+// Waybills, times and counters: a mono face with tabular digits.
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+  variable: '--font-plex-mono',
   display: 'swap',
 });
 
@@ -32,7 +41,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export const viewport: Viewport = {
-  themeColor: '#ec1c24',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f4f5f8' },
+    { media: '(prefers-color-scheme: dark)', color: '#0e1015' },
+  ],
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -42,7 +54,11 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return (
-    <html lang={locale} dir={dirOf(locale)} className={plex.variable}>
+    // suppressHydrationWarning: THEME_SCRIPT sets data-theme before React hydrates.
+    <html lang={locale} dir={dirOf(locale)} className={`${plex.variable} ${plexMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <I18nProvider locale={locale}>
           <AuthProvider>

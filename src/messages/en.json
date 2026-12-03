@@ -25,7 +25,9 @@
     "waiting_us": "Waiting on us",
     "waiting_shipper": "Waiting on shipper",
     "resolved": "Resolved",
-    "closed": "Closed"
+    "closed": "Closed",
+    "waiting_you": "Waiting on you",
+    "overdue": "Overdue"
   },
   "tabs": {
     "all": "All",
@@ -210,7 +212,10 @@
     "resolvedPrompt": "Was the problem solved?",
     "sent": "Sent",
     "attach": "Attach images",
-    "closeDrawer": "Close"
+    "closeDrawer": "Close",
+    "sending": "Sending…",
+    "failed": "Not sent",
+    "team": "J&T team"
   },
   "events": {
     "created": "opened the request",
@@ -406,7 +411,7 @@
     "viewTable": "Table",
     "dashboard": "Dashboard",
     "pickTag": "Choose a tag",
-    "waybillPh": "Waybill no.",
+    "waybillPh": "New request: type the waybill",
     "notePh": "What happened? (optional)",
     "send": "Send request",
     "bulk": "Paste many",
@@ -430,7 +435,16 @@
     "tagsLabel": "Tags",
     "statusLabel": "Show",
     "myOnly": "Only my shippers",
-    "newRequest": "New request"
+    "newRequest": "New request",
+    "needsYou": "{n} requests need your reply",
+    "needsYouBody": "Open them and reply so we can finish them.",
+    "shortcuts": "Keyboard shortcuts",
+    "kbNav": "Next / previous request",
+    "kbReply": "Write a reply",
+    "kbSearch": "Search by waybill",
+    "kbClose": "Close the conversation",
+    "clearTag": "Clear tag",
+    "filterByTag": "Filter by tag"
   },
   "dashboard": {
     "title": "Shipper dashboard",
@@ -463,13 +477,54 @@
     "recent": "Latest requests",
     "showTable": "Table",
     "showChart": "Chart",
-    "exportCsv": "Export CSV",
     "print": "Print",
     "noData": "No requests in this period.",
     "day": "Day",
     "totalOn": "Total",
     "chartNote": "Hover or focus a bar for exact numbers. The table shows every value.",
     "openAll": "Open the thread",
-    "none": "—"
+    "none": "—",
+    "hello": "Hi {name}",
+    "shipperIntro": "Here is a summary of your requests. Start with what is waiting on you.",
+    "attention": "Waiting on you",
+    "attentionStaff": "Needs a reply now",
+    "attentionHint": "Oldest deadline first",
+    "attentionEmpty": "Nothing is waiting on you",
+    "attentionEmptyBody": "When your K Account needs something from you, it shows up here.",
+    "attentionEmptyStaff": "No requests are waiting for a reply",
+    "attentionEmptyStaffBody": "Every request has a reply. Great work.",
+    "pipeline": "Where your requests are now",
+    "pipelineStaff": "Request journey in this period",
+    "pipelineHint": "Tap a stage to see its requests",
+    "keyNumbers": "This period",
+    "byShipper": "Shippers compared",
+    "colShipper": "Shipper",
+    "colOpen": "Open",
+    "colSla": "Within SLA",
+    "viewAll": "View all",
+    "more": "and {n} more",
+    "trend": "Requests per day",
+    "period": "Period",
+    "custom": "Custom",
+    "vsPrev": "vs previous period",
+    "noPrev": "No data for the previous period",
+    "dateOrder": "The start date must be on or before the end date",
+    "noChange": "No change"
+  },
+  "journey": {
+    "label": "Request journey",
+    "sent": "Sent",
+    "review": "In review",
+    "you": "Your turn",
+    "shipper": "Shipper's turn",
+    "done": "Resolved",
+    "closed": "Closed",
+    "now": "Current stage: {stage}"
+  },
+  "theme": {
+    "label": "Appearance",
+    "system": "Auto",
+    "light": "Light",
+    "dark": "Dark"
   }
 }

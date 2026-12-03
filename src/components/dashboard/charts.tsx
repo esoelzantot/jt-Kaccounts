@@ -213,3 +213,20 @@ export function Legend({ series }: { series: StackSeries[] }) {
     </ul>
   );
 }
+
+/** Tiny trend line for a KPI card. Decorative: the card states the number in text. */
+export function Sparkline({ values, color = 'var(--accent)' }: { values: number[]; color?: string }) {
+  if (values.length < 2) return null;
+  const W = 120;
+  const H = 32;
+  const max = Math.max(1, ...values);
+  const step = W / (values.length - 1);
+  const pts = values.map((v, i) => [i * step, H - 2 - (v / max) * (H - 6)] as const);
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  return (
+    <svg className={s.spark} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
+      <path d={`${line} L${W},${H} L0,${H} Z`} fill={color} opacity={0.1} />
+      <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}

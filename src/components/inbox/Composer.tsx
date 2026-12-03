@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ClipboardList, ImagePlus, SendHorizontal, X } from 'lucide-react';
+import { ClipboardList, ImagePlus, PackagePlus, SendHorizontal, X } from 'lucide-react';
 import { useData } from '@/components/providers/DataProvider';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -14,7 +14,7 @@ import type { DuplicateMatch } from '@/lib/duplicates';
 import { ALLOWED_MIME, compressImage, imageStorage } from '@/lib/image-storage';
 import { validateExtraFields } from '@/lib/problem-fields';
 import { MAX_IMAGES } from '@/lib/schemas';
-import { tagSoftVar, tagVar } from '@/lib/tags';
+import { TagFilter } from './TagFilter';
 import s from './inbox.module.css';
 import f from '@/components/forms/forms.module.css';
 import { errorMessage } from '@/lib/errorMessage';
@@ -34,8 +34,6 @@ export function Composer({ shipperId, onCreated, onOpen }: { shipperId: string |
   const [images, setImages] = useState<{ file: File; url: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [dup, setDup] = useState<DuplicateMatch | null>(null);
-  // Phones: start as one input; open the tag row and note once the user engages.
-  const [active, setActive] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const tags = data.problemTypes.filter((p) => p.active);
@@ -55,7 +53,6 @@ export function Composer({ shipperId, onCreated, onOpen }: { shipperId: string |
     setExtra({});
     setImages([]);
     setDup(null);
-    setActive(false);
   }
 
   async function send(opts: { force?: boolean; followUpOfTicketId?: string } = {}) {
@@ -75,7 +72,16 @@ export function Composer({ shipperId, onCreated, onOpen }: { shipperId: string |
         {},
       );
       const res = await api<{ ticketId: string; followUp: boolean }>('/api/tickets', {
-        body: { waybill: wb, problemTypeId: pt.id, note: note.trim(), images: uploaded, extra, shipperId, force: !!opts.force, ...(opts.followUpOfTicketId ? { followUpOfTicketId: opts.followUpOfTicketId } : {}) },
+        body: {
+          waybill: wb,
+          problemTypeId: pt.id,
+          note: note.trim(),
+          images: uploaded,
+          extra,
+          shipperId,
+          force: !!opts.force,
+          ...(opts.followUpOfTicketId ? { followUpOfTicketId: opts.followUpOfTicketId } : {}),
+        },
       });
       announceTicketsChanged();
       toast(res.followUp ? t('form.followedUp') : t('form.created'));
@@ -116,13 +122,23 @@ export function Composer({ shipperId, onCreated, onOpen }: { shipperId: string |
 
   return (
     <form
-      className={`${s.composer} ${active || tag || waybill || note ? s.composerOpen : ''}`}
-      onFocus={() => setActive(true)}
+      // Always open: the tag, waybill and note fields are visible so a new request is obvious.
+      className={`${s.composer} ${s.composerOpen}`}
       onSubmit={(e) => {
         e.preventDefault();
         if (ready) void send();
       }}
     >
+      {/* Title row: the tag picker sits behind one button (same dropdown as the inbox filter). */}
+      <div className={`${s.composerTitle} ${s.composerMore}`}>
+        <PackagePlus size={16} aria-hidden />
+        {t('inbox.newRequest')}
+        <span className={s.spacer} />
+        <TagFilter pick tags={tags} value={tag} onChange={setTag} />
+        <Link href={`/${locale}/requests/new?mode=bulk`} className={s.bulkLink} title={t('inbox.bulk')}>
+          <ClipboardList size={15} aria-hidden /> <span className={s.hideCompact}>{t('inbox.bulk')}</span>
+        </Link>
+      </div>
       {dup ? (
         <DuplicateWarning
           match={dup}
@@ -136,27 +152,6 @@ export function Composer({ shipperId, onCreated, onOpen }: { shipperId: string |
           onCreateAnyway={() => void send({ force: true })}
         />
       ) : null}
-
-      <div className={`${s.chipsRow} ${s.chipsWrap} ${s.composerMore}`} role="radiogroup" aria-label={t('inbox.pickTag')}>
-        {tags.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            role="radio"
-            aria-checked={tag === p.id}
-            aria-pressed={tag === p.id}
-            className={s.filterChip}
-            style={{ ['--tag' as string]: tagVar(p.colorSlot), ['--tag-soft' as string]: tagSoftVar(p.colorSlot) }}
-            onClick={() => setTag(tag === p.id ? '' : p.id)}
-          >
-            <span className={s.tagDot} aria-hidden />
-            {locale === 'ar' ? p.nameAr : p.nameEn}
-          </button>
-        ))}
-        <Link href={`/${locale}/requests/new?mode=bulk`} className={`${s.filterChip}`} title={t('inbox.bulk')}>
-          <ClipboardList size={15} aria-hidden /> {t('inbox.bulk')}
-        </Link>
-      </div>
 
       {pt?.extraFields.length ? (
         <div className={s.extraRow}>
@@ -199,6 +194,7 @@ export function Composer({ shipperId, onCreated, onOpen }: { shipperId: string |
 
       <div className={s.composerRow}>
         <div className={s.waybillCell}>
+          <PackagePlus size={18} className={s.waybillIcon} aria-hidden />
           <input
             className={`${s.composerInput} ${s.composerWaybill}`}
             dir="ltr"

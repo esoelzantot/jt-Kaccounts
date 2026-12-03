@@ -6,7 +6,7 @@ import type { Ticket } from '@/types';
 import { useData } from '@/components/providers/DataProvider';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { useToast } from '@/components/providers/ToastProvider';
-import { Button, StatusBadge, ui } from '@/components/ui';
+import { Button, Journey, StatusBadge, ui } from '@/components/ui';
 import { SlaChip } from '@/components/sla/SlaChip';
 import { isReplyClockStatus } from '@/lib/sla';
 import { addDaysToKey, dateKey, formatDateTime, formatTime } from '@/lib/time';
@@ -41,27 +41,38 @@ export function RequestBubble({
   const late = isReplyClockStatus(tk.status) && !!tk.replyDueAt && tk.replyDueAt <= now;
   const replies = tk.replyCount;
 
+  // The reply clock is our internal promise: staff see it, shippers see the journey instead.
+  const viewerIsShipper = side === 'out';
+
   return (
     <article
       className={s.msg}
       data-side={side}
-      data-late={late}
+      data-late={late && !viewerIsShipper}
+      data-turn={viewerIsShipper ? tk.status === 'waiting_shipper' : tk.status === 'new' || tk.status === 'waiting_us'}
       aria-current={selected}
       tabIndex={0}
       role="button"
-      aria-label={`${tk.waybill} · ${pt ? (locale === 'ar' ? pt.nameAr : pt.nameEn) : ''}`}
+      data-ticket={tk.id}
+      aria-label={`${tk.waybill} · ${pt ? (locale === 'ar' ? pt.nameAr : pt.nameEn) : ''} · ${t(`status.${viewerIsShipper && tk.status === 'waiting_shipper' ? 'waiting_you' : tk.status}`)}`}
       onClick={() => onOpen(tk.id)}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen(tk.id))}
     >
-      {showShipper ? <span className={s.sender}>{data.shipperName(tk.shipperId)}</span> : null}
       <div className={s.msgTop}>
-        <TagChip pt={pt} />
+        {showShipper ? <span className={s.sender}>{data.shipperName(tk.shipperId)}</span> : null}
+        <TagChip pt={pt} size="sm" />
         {tk.isUrgent ? (
-          <span className={`${ui.badge} ${ui.urgent}`}>
-            <Flame size={12} aria-hidden /> {t('table.urgent')}
+          <span className={`${ui.badge} ${ui.urgent} ${ui.badgeSmall}`}>
+            <Flame size={11} aria-hidden /> {t('table.urgent')}
           </span>
         ) : null}
-        <span className={`${s.waybill} num`}>{tk.waybill}</span>
+        <span className={s.spacer} />
+        <time className={`${s.msgTime} num`} dateTime={tk.createdAt.toISOString()}>
+          {formatTime(tk.createdAt, locale)}
+        </time>
+      </div>
+      <div className={s.waybillRow}>
+        <span className={`${s.waybill} waybill`}>{tk.waybill}</span>
         <button
           type="button"
           className={s.copyBtn}
@@ -88,23 +99,15 @@ export function RequestBubble({
           ))}
         </div>
       ) : null}
-      {tk.lastReplyPreview ? (
-        <div className={s.quote}>
-          <strong>{tk.lastReplyByName || 'K Account'}</strong>
-          <span dir="auto">{tk.lastReplyPreview}</span>
-        </div>
-      ) : (
-        <div className={`${s.quote} ${s.quoteWaiting}`}>{t('inbox.noReplies')}</div>
-      )}
       <div className={s.msgFoot}>
-        <StatusBadge status={tk.status} />
-        {isReplyClockStatus(tk.status) ? <SlaChip dueAt={tk.replyDueAt} now={now} /> : null}
+        <Journey status={tk.status} viewerIsShipper={viewerIsShipper} overdue={late && !viewerIsShipper} />
+        <StatusBadge status={tk.status} viewerIsShipper={viewerIsShipper} size="small" />
+        {!viewerIsShipper && isReplyClockStatus(tk.status) ? <SlaChip dueAt={tk.replyDueAt} now={now} /> : null}
         <span className={s.spacer} />
-        <span className={s.replyCount}>
-          <MessagesSquare size={14} aria-hidden />
-          {replies === 1 ? t('inbox.reply1') : t('inbox.replies', { n: replies })}
+        <span className={s.replyCount} data-zero={replies === 0 ? '' : undefined}>
+          <MessagesSquare size={13} aria-hidden />
+          {replies === 0 ? t('inbox.noReplies') : replies === 1 ? t('inbox.reply1') : t('inbox.replies', { n: replies })}
         </span>
-        <span className="num">{formatTime(tk.createdAt, locale)}</span>
       </div>
     </article>
   );

@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AlarmClock, ArrowLeft, ArrowRight, CheckCircle2, Copy, Info, Lock, MessageSquare, RotateCcw, SendHorizontal, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Copy, FileText, Hash, Info, Lock, MessageSquare, RotateCcw, SendHorizontal, Store, Timer, X, XCircle } from 'lucide-react';
 import { useSession } from '@/components/providers/AuthProvider';
 import { useData } from '@/components/providers/DataProvider';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { useToast } from '@/components/providers/ToastProvider';
-import { Button, EmptyState, IconButton, Sheet, Skeleton, StatusBadge, ui } from '@/components/ui';
+import { Button, EmptyState, IconButton, Journey, Sheet, Skeleton, StatusBadge, ui } from '@/components/ui';
 import { SlaChip } from '@/components/sla/SlaChip';
 import { ImagePicker, type PickedImage } from '@/components/forms/ImagePicker';
 import { TagChip } from '@/components/inbox/TagChip';
@@ -17,9 +17,9 @@ import { announceTicketsChanged, api } from '@/lib/api';
 import { imageStorage } from '@/lib/image-storage';
 import { canTransition, isStaff } from '@/lib/permissions';
 import { isReplyClockStatus } from '@/lib/sla';
-import { formatDateTime } from '@/lib/time';
+import { formatDateTime, formatNumber } from '@/lib/time';
 import { TICKET_STATUSES, type TicketStatus } from '@/types';
-import { Timeline } from './Timeline';
+import { PendingBubble, Timeline, type PendingMessage } from './Timeline';
 import styles from './drawer.module.css';
 import { errorMessage } from '@/lib/errorMessage';
 
@@ -51,6 +51,8 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
   const [showDetails, setShowDetails] = useState(false);
   const [reminder, setReminder] = useState<string | null>(null);
   const [showReminder, setShowReminder] = useState(false);
+  // Optimistic messages: shown at once, removed when the server copy lands in the timeline.
+  const [pending, setPending] = useState<(PendingMessage & { base: number; saved?: boolean; payload: { files: File[]; mode: 'reply' | 'internal'; status: TicketStatus | '' } })[]>([]);
 
   useEffect(() => {
     setText('');
@@ -59,36 +61,69 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
     setShowDetails(false);
     setShowReminder(false);
     setReminder(null);
+    setPending([]);
   }, [ticketId]);
+
+  // Drop optimistic copies once the real messages have arrived.
+  useEffect(() => {
+    setPending((list) => (list.some((p) => p.saved && timeline.length > p.base) ? list.filter((p) => !(p.saved && timeline.length > p.base)) : list));
+  }, [timeline.length]);
 
   // Keep the newest message in view, like a chat.
   useEffect(() => {
     const el = bodyRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [timeline.length, ticketId]);
+  }, [timeline.length, ticketId, pending.length]);
 
   const errorText = (err: unknown) => errorMessage(t, err);
 
-  async function send() {
-    if (!ticket || (!text.trim() && !images.length)) return;
-    setBusy('send');
+  async function deliver(key: string, text: string, files: File[], sendMode: 'reply' | 'internal', status: TicketStatus | '') {
+    if (!ticket) return;
     try {
-      const uploaded = await imageStorage.upload(
-        images.map((i) => i.file),
-        { ticketId: ticket.id },
-      );
+      const uploaded = await imageStorage.upload(files, { ticketId: ticket.id });
       await api(`/api/tickets/${ticket.id}/reply`, {
-        body: { text: text.trim(), images: uploaded, mode, ...(staff && mode === 'reply' && statusAfter ? { status: statusAfter } : {}) },
+        body: { text, images: uploaded, mode: sendMode, ...(staff && sendMode === 'reply' && status ? { status } : {}) },
       });
-      setText('');
-      setImages([]);
-      setStatusAfter('');
+      // Saved: wait for the live timeline to show it (base marks the length before it).
+      setPending((list) => list.map((p) => (p.key === key ? { ...p, saved: true } : p)));
       announceTicketsChanged();
     } catch (err) {
+      setPending((list) => list.map((p) => (p.key === key ? { ...p, state: 'failed' } : p)));
       toast(errorText(err), 'error');
-    } finally {
-      setBusy(null);
     }
+  }
+
+  function send() {
+    if (!ticket || (!text.trim() && !images.length)) return;
+    const key = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const msg = {
+      key,
+      text: text.trim(),
+      previews: images.map((i) => i.url),
+      internal: mode === 'internal',
+      state: 'sending' as const,
+      base: timeline.length,
+      payload: { files: images.map((i) => i.file), mode, status: statusAfter },
+    };
+    // Optimistic: clear the box and show the message right away.
+    setPending((list) => [...list, msg]);
+    setText('');
+    setImages([]);
+    setStatusAfter('');
+    const box = document.querySelector<HTMLTextAreaElement>('[data-reply-input]');
+    if (box) box.style.blockSize = '';
+    void deliver(key, msg.text, msg.payload.files, msg.payload.mode, msg.payload.status);
+  }
+
+  function retry(key: string) {
+    const p = pending.find((x) => x.key === key);
+    if (!p) return;
+    setPending((list) => list.map((x) => (x.key === key ? { ...x, state: 'sending', base: timeline.length } : x)));
+    void deliver(key, p.text, p.payload.files, p.payload.mode, p.payload.status);
+  }
+
+  function discard(key: string) {
+    setPending((list) => list.filter((x) => x.key !== key));
   }
 
   async function changeStatus(to: TicketStatus) {
@@ -121,7 +156,6 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
 
   const pt = ticket ? data.problemTypes.find((p) => p.id === ticket.problemTypeId) : undefined;
   const shipper = ticket ? data.shippers.find((s) => s.id === ticket.shipperId) : undefined;
-  const coveringFor = shipper && staff && shipper.primaryKAccountUid !== user.uid && data.myShipperIds?.includes(shipper.id);
   const BackIcon = locale === 'ar' ? ArrowRight : ArrowLeft;
   const canCompose = !!ticket && (staff || ticket.status !== 'closed');
 
@@ -159,8 +193,8 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
             </div>
             <div className={styles.headTags}>
               <TagChip pt={pt} size="sm" />
-              <StatusBadge status={ticket.status} />
-              {isReplyClockStatus(ticket.status) ? <SlaChip dueAt={ticket.replyDueAt} now={now} /> : null}
+              <StatusBadge status={ticket.status} viewerIsShipper={!staff} size="small" />
+              {staff && isReplyClockStatus(ticket.status) ? <SlaChip dueAt={ticket.replyDueAt} now={now} /> : null}
             </div>
           </div>
         ) : (
@@ -171,31 +205,42 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
         </IconButton>
       </header>
 
+      {ticket ? (
+        <div className={styles.journeyBar}>
+          <Journey
+            status={ticket.status}
+            viewerIsShipper={!staff}
+            size="full"
+            overdue={staff && isReplyClockStatus(ticket.status) && !!ticket.replyDueAt && ticket.replyDueAt <= now}
+          />
+        </div>
+      ) : null}
+
       {ticket && showDetails ? (
-        <section className={styles.details}>
-          <dl>
+        <section className={styles.details} aria-label={t('inbox.details')}>
+          {/* Each fact is a small tile: icon chip, label, value. */}
+          <dl className={styles.facts}>
             {staff ? (
-              <div>
+              <div className={styles.fact}>
+                <span className={styles.factIcon} aria-hidden>
+                  <Store size={15} />
+                </span>
                 <dt>{t('drawer.shipper')}</dt>
                 <dd>{data.shipperName(ticket.shipperId)}</dd>
               </div>
             ) : null}
-            <div>
+            <div className={styles.fact}>
+              <span className={styles.factIcon} aria-hidden>
+                <CalendarDays size={15} />
+              </span>
               <dt>{t('drawer.createdAt')}</dt>
               <dd className="num">{formatDateTime(ticket.createdAt, locale)}</dd>
             </div>
-            {shipper ? (
-              <div>
-                <dt>{t('drawer.assignee')}</dt>
-                <dd>
-                  {coveringFor
-                    ? t('drawer.onBehalf', { name: data.userName(user.uid) || user.email || '', of: data.userName(shipper.primaryKAccountUid) })
-                    : data.userName(shipper.primaryKAccountUid) || '—'}
-                </dd>
-              </div>
-            ) : null}
             {ticket.status !== 'resolved' && ticket.status !== 'closed' && ticket.resolutionDueAt ? (
-              <div>
+              <div className={styles.fact}>
+                <span className={styles.factIcon} aria-hidden>
+                  <Timer size={15} />
+                </span>
                 <dt>{t('sla.resolution')}</dt>
                 <dd>
                   <SlaChip dueAt={ticket.resolutionDueAt} now={now} />
@@ -204,27 +249,53 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
             ) : null}
             {pt?.extraFields.map((f) =>
               ticket.extra[f.key] !== undefined ? (
-                <div key={f.key}>
+                <div key={f.key} className={styles.fact} data-kind={f.type}>
+                  <span className={styles.factIcon} aria-hidden>
+                    {f.type === 'number' ? <Hash size={15} /> : <FileText size={15} />}
+                  </span>
                   <dt>{locale === 'ar' ? f.labelAr : f.labelEn}</dt>
-                  <dd className="num">{String(ticket.extra[f.key])}</dd>
+                  <dd className={f.type === 'number' ? 'num' : undefined} dir="auto">
+                    {f.type === 'number' && Number.isFinite(Number(ticket.extra[f.key])) ? formatNumber(Number(ticket.extra[f.key]), locale) : String(ticket.extra[f.key])}
+                  </dd>
                 </div>
               ) : null,
             )}
             {staff && ticket.reminderAt ? (
-              <div>
+              <div className={styles.fact}>
+                <span className={styles.factIcon} aria-hidden>
+                  <AlarmClock size={15} />
+                </span>
                 <dt>{t('drawer.reminder')}</dt>
                 <dd className="num">{formatDateTime(ticket.reminderAt, locale)}</dd>
               </div>
             ) : null}
           </dl>
-          {ticket.duplicateOfTicketId ? <p className={styles.flag}>{t('drawer.duplicateOf')}</p> : null}
-          {ticket.reopenCount ? <p className={styles.flag}>{t('drawer.reopened', { n: ticket.reopenCount })}</p> : null}
+          {ticket.duplicateOfTicketId || ticket.reopenCount ? (
+            <div className={styles.flags}>
+              {ticket.duplicateOfTicketId ? (
+                <span className={styles.flag}>
+                  <Copy size={13} aria-hidden /> {t('drawer.duplicateOf')}
+                </span>
+              ) : null}
+              {ticket.reopenCount ? (
+                <span className={styles.flag}>
+                  <RotateCcw size={13} aria-hidden /> {t('drawer.reopened', { n: ticket.reopenCount })}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       ) : null}
 
       <div className={styles.body} ref={bodyRef}>
         {ticket ? (
-          <Timeline items={timeline} viewerIsStaff={staff} />
+          <Timeline items={timeline} viewerIsStaff={staff}>
+            {pending
+              .filter((p) => !p.saved || timeline.length <= p.base)
+              .map((p) => (
+                <PendingBubble key={p.key} msg={p} staff={staff} onRetry={() => retry(p.key)} onDiscard={() => discard(p.key)} />
+              ))}
+          </Timeline>
         ) : (
           <div className={styles.loading}>
             <Skeleton height={56} width="70%" />
@@ -319,6 +390,7 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
               <div className={styles.inputRow}>
                 <ImagePicker value={images} onChange={setImages} compact />
                 <textarea
+                  data-reply-input
                   className={styles.input}
                   rows={1}
                   value={text}
@@ -332,11 +404,11 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
-                      void send();
+                      send();
                     }
                   }}
                 />
-                <button type="button" className={styles.send} aria-label={t('drawer.send')} onClick={() => void send()} disabled={busy === 'send' || (!text.trim() && !images.length)}>
+                <button type="button" className={styles.send} aria-label={t('drawer.send')} onClick={() => send()} disabled={!text.trim() && !images.length}>
                   <SendHorizontal size={19} />
                 </button>
               </div>

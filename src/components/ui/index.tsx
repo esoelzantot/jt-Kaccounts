@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { AlertTriangle, Archive, CheckCircle2, Hourglass, Sparkles, UserRound, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { AlertTriangle, CheckCircle2, Hourglass, Lock, Monitor, Moon, Reply, Sparkles, Sun, TriangleAlert, X } from 'lucide-react';
+import { applyTheme, readThemePref, type ThemePref } from '@/lib/theme';
 import type { TicketStatus } from '@/types';
 import { useI18n } from '@/components/providers/I18nProvider';
 import s from './ui.module.css';
 
 export { s as ui };
+export { Journey, journeyIndex } from './Journey';
 
 type BtnVariant = 'default' | 'primary' | 'ghost' | 'danger';
 
@@ -64,22 +66,80 @@ export function Field({
   );
 }
 
-const STATUS_ICON: Record<TicketStatus, typeof Sparkles> = {
+// Status system: colour + icon + label, the same everywhere (never colour alone).
+export const STATUS_ICON: Record<TicketStatus, typeof Sparkles> = {
   new: Sparkles,
   waiting_us: Hourglass,
-  waiting_shipper: UserRound,
+  waiting_shipper: Reply,
   resolved: CheckCircle2,
-  closed: Archive,
+  closed: Lock,
 };
 
-export function StatusBadge({ status }: { status: TicketStatus }) {
+export function StatusBadge({ status, viewerIsShipper, size }: { status: TicketStatus; viewerIsShipper?: boolean; size?: 'small' }) {
   const { t } = useI18n();
   const Icon = STATUS_ICON[status];
+  // A shipper reads "waiting on the shipper" as "waiting on you".
+  const label = viewerIsShipper && status === 'waiting_shipper' ? t('status.waiting_you') : t(`status.${status}`);
   return (
-    <span className={`${s.badge} ${s[`st_${status}`]}`}>
-      <Icon size={14} aria-hidden />
-      {t(`status.${status}`)}
+    <span className={`${s.badge} ${s[`st_${status}`]} ${size === 'small' ? s.badgeSmall : ''}`}>
+      <Icon size={size === 'small' ? 12 : 14} strokeWidth={2.25} aria-hidden />
+      {label}
     </span>
+  );
+}
+
+/** Overdue marker: always icon + text, in the danger colour (not the brand red). */
+export function OverdueBadge({ label }: { label: ReactNode }) {
+  return (
+    <span className={`${s.badge} ${s.st_overdue}`}>
+      <TriangleAlert size={13} strokeWidth={2.25} aria-hidden />
+      {label}
+    </span>
+  );
+}
+
+/** Keyboard shortcut hint. */
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className={s.kbd}>{children}</kbd>;
+}
+
+/** Light / dark / system switch. Applies instantly; the head script restores it on load. */
+export function ThemeToggle() {
+  const { t } = useI18n();
+  const [pref, setPref] = useState<ThemePref>('system');
+  useEffect(() => setPref(readThemePref()), []);
+  useEffect(() => {
+    if (pref !== 'system') return;
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const sync = () => applyTheme('system');
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, [pref]);
+  const opts: { v: ThemePref; icon: typeof Sun }[] = [
+    { v: 'light', icon: Sun },
+    { v: 'system', icon: Monitor },
+    { v: 'dark', icon: Moon },
+  ];
+  return (
+    <div className={`${s.segmented} ${s.segmentedIcons}`} role="radiogroup" aria-label={t('theme.label')}>
+      {opts.map(({ v, icon: Icon }) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={pref === v}
+          aria-pressed={pref === v}
+          title={t(`theme.${v}`)}
+          onClick={() => {
+            setPref(v);
+            applyTheme(v);
+          }}
+        >
+          <Icon size={15} aria-hidden />
+          <span>{t(`theme.${v}`)}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

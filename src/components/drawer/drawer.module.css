@@ -1,13 +1,15 @@
+/* One request's conversation: header, journey, messages, actions + reply box. */
 .thread {
   block-size: 100%;
   min-block-size: 0;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   background: var(--wallpaper);
 }
 
-/* Header */
+/* ---------- Header ---------- */
 .head {
+  flex: none;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -31,23 +33,25 @@
 
 .waybill {
   font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 1.02rem;
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
 }
 
 .copy {
   display: inline-grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: 30px;
+  block-size: 30px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink-muted);
 }
 
 .copy:hover {
   background: var(--surface-sunken);
+  color: var(--ink);
 }
 
 .headTags {
@@ -57,45 +61,115 @@
   gap: 6px;
 }
 
-/* Details strip */
+/* The shipment journey, under the header. */
+.journeyBar {
+  flex: none;
+  padding: 12px 12px 10px;
+  background: var(--surface);
+  border-block-end: 1px solid var(--border);
+}
+
+/* ---------- Details strip ---------- */
 .details {
+  flex: none;
   display: grid;
   gap: 8px;
   padding: 12px 16px;
   background: var(--surface-muted);
   border-block-end: 1px solid var(--border);
+  animation: reveal var(--dur) var(--ease);
 }
 
-.details dl {
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.facts {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 8px;
 }
 
-.details dt {
-  font-size: 0.75rem;
+.fact {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-areas:
+    'icon label'
+    'icon value';
+  column-gap: 10px;
+  row-gap: 1px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  min-inline-size: 0;
+}
+
+.factIcon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.fact dt {
+  grid-area: label;
+  font-size: var(--text-xs);
   color: var(--ink-muted);
   font-weight: 600;
 }
 
-.details dd {
-  margin: 2px 0 0;
-  font-size: 0.9rem;
+.fact dd {
+  grid-area: value;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* Numeric extra fields (e.g. compensation amount) read as figures. */
+.fact[data-kind='number'] dd {
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .flag {
-  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
   color: var(--warning);
+  font-size: var(--text-xs);
+  font-weight: 650;
 }
 
-/* Messages */
+/* ---------- Messages ---------- */
 .body {
+  flex: 1 1 auto;
+  min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 16px 14px;
-  background-image: radial-gradient(color-mix(in srgb, var(--primary) 9%, transparent) 1px, transparent 1.4px);
-  background-size: 22px 22px;
+  padding: 14px 14px 18px;
+  background-image: radial-gradient(var(--wallpaper-dot) 1px, transparent 1.4px);
+  background-size: 20px 20px;
 }
 
 .loading {
@@ -108,83 +182,236 @@
   margin: 0;
   padding: 0;
   display: grid;
+  gap: 6px;
+}
+
+.daySep {
+  justify-self: center;
+  padding: 3px 12px;
+  margin-block: 8px 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* ---------- Conversation ----------
+ * One row per message: an initials avatar + a tinted bubble. The author type is told
+ * apart by tint AND by a text pill (shipper / J&T team / internal) AND by side.
+ * Consecutive messages from the same author are grouped: avatar and header show once.
+ */
+.row {
+  --tint: var(--surface);
+  --tint-edge: var(--border);
+  --who: var(--ink-soft);
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: start;
   gap: 8px;
+  max-inline-size: min(88%, 560px);
+  justify-self: start;
+  animation: bubbleIn var(--dur) var(--ease);
+}
+
+.row[data-side='out'] {
+  justify-self: end;
+  grid-template-columns: minmax(0, 1fr) 32px;
+}
+
+.row[data-side='out'] .avatar {
+  order: 2;
+}
+
+/* Grouped follow-ups sit closer to the message above. */
+.row[data-cont] {
+  margin-block-start: -3px;
+}
+
+.row[data-kind='shipper'] {
+  --tint: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  --tint-edge: color-mix(in srgb, var(--primary) 20%, var(--border));
+  --who: var(--primary);
+}
+
+.row[data-kind='staff'] {
+  --tint: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  --tint-edge: color-mix(in srgb, var(--accent) 22%, var(--border));
+  --who: var(--accent);
+}
+
+.row[data-kind='note'] {
+  --tint: var(--bubble-note);
+  --tint-edge: color-mix(in srgb, var(--warning) 40%, var(--border));
+  --who: var(--warning);
+}
+
+.avatar {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--who);
+}
+
+.avatarAgent {
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.avatarAgent img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+:root[data-theme='dark'] .avatar {
+  color: var(--ink-inverse);
+}
+
+.row[data-cont] .avatar {
+  visibility: hidden;
+  block-size: 0;
 }
 
 .bubble {
   position: relative;
   display: grid;
   gap: 4px;
-  max-inline-size: 85%;
-  justify-self: start;
-  padding: 8px 12px 6px;
-  border-radius: 4px 16px 16px 16px;
-  background: var(--bubble-in);
-  box-shadow: 0 1px 1.5px rgb(60 40 30 / 0.12);
+  min-inline-size: 0;
+  padding: 9px 14px 7px;
+  border-radius: 18px;
+  background: var(--tint);
+  border: 1px solid var(--tint-edge);
 }
 
-[dir='rtl'] .bubble {
-  border-radius: 16px 4px 16px 16px;
+/* The first bubble of a group points at its avatar with a tighter corner. */
+.row:not([data-cont]) .bubble {
+  border-start-start-radius: 6px;
 }
 
-.bubble[data-side='out'] {
-  justify-self: end;
-  background: var(--bubble-out);
-  border-radius: 16px 4px 16px 16px;
+.row[data-side='out']:not([data-cont]) .bubble {
+  border-start-start-radius: 18px;
+  border-start-end-radius: 6px;
 }
 
-[dir='rtl'] .bubble[data-side='out'] {
-  border-radius: 4px 16px 16px 16px;
+.row[data-kind='note'] .bubble {
+  border-style: dashed;
+  border-width: 1.5px;
 }
 
-.opening {
-  border-block-start: 3px solid var(--primary);
-}
-
-.note {
-  background: var(--bubble-note) !important;
-  border: 1.5px dashed color-mix(in srgb, var(--warning) 55%, transparent);
-  box-shadow: none;
-}
-
-.noteTag {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--warning);
-  text-transform: uppercase;
+@keyframes bubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .itemHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: 4px 8px;
+  font-size: var(--text-xs);
 }
 
 .itemHead strong {
-  color: var(--primary);
+  color: var(--ink);
+  font-weight: 700;
 }
 
-.staff .itemHead strong {
-  color: var(--brand-denim);
+/* Small text pill naming the author type (never colour alone). */
+.rolePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--who) 12%, transparent);
+  color: var(--who);
+  font-size: 0.68rem;
+  font-weight: 700;
 }
 
 .verb {
   color: var(--ink-muted);
 }
 
+.itemHead .time {
+  margin-inline-start: auto;
+}
+
+
 .text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 0.94rem;
-  line-height: 1.5;
+  font-size: var(--text-md);
+  line-height: 1.55;
 }
 
 .time {
   justify-self: end;
   color: var(--ink-muted);
   font-size: 0.7rem;
+}
+
+/* Time + delivery mark on own messages. */
+.stamp {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-muted);
+}
+
+.stamp svg {
+  color: var(--accent);
+}
+
+.pending .bubble {
+  opacity: 0.85;
+}
+
+.row[data-failed] .bubble {
+  opacity: 1;
+}
+
+.pending .stamp svg {
+  color: var(--ink-muted);
+}
+
+.row[data-failed] .bubble {
+  border-color: var(--danger);
+  border-style: solid;
+}
+
+.failedRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.failedRow button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 30px;
+  padding-inline: 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  background: var(--surface);
+  color: var(--danger);
+  font-weight: 600;
 }
 
 .imgs {
@@ -197,7 +424,12 @@
   inline-size: 120px;
   block-size: 120px;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.imgs a:hover img {
+  transform: scale(1.02);
 }
 
 .system {
@@ -208,10 +440,11 @@
   justify-content: center;
   gap: 6px;
   padding: 4px 12px;
+  margin-block: 2px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
   box-shadow: var(--shadow-sm);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
   max-inline-size: 92%;
 }
@@ -237,9 +470,11 @@
   background: var(--danger-soft);
 }
 
-/* Footer: quick actions + composer */
+/* ---------- Footer: quick actions + reply box ---------- */
 .foot {
+  flex: none;
   display: grid;
+  align-content: start;
   gap: 8px;
   padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
   background: var(--surface);
@@ -254,6 +489,10 @@
   align-items: center;
 }
 
+.quick::-webkit-scrollbar {
+  display: none;
+}
+
 .quick:empty {
   display: none;
 }
@@ -262,18 +501,29 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-block-size: 36px;
+  min-block-size: 34px;
   padding-inline: 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
   background: var(--surface);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
+  transition:
+    background var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 .qa:hover:not(:disabled) {
-  background: var(--surface-muted);
+  background: var(--surface-hover);
+}
+
+.qa:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.qa:disabled {
+  opacity: 0.55;
 }
 
 .qaGood {
@@ -282,13 +532,17 @@
   background: var(--success-soft);
 }
 
+.qaGood:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--success-soft) 70%, var(--success) 8%);
+}
+
 .qaMeta {
   font-weight: 500;
   color: var(--ink-muted);
 }
 
 .prompt {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -298,6 +552,7 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 8px;
   align-items: center;
+  animation: reveal var(--dur) var(--ease);
 }
 
 .reminder input {
@@ -317,12 +572,17 @@
   align-items: center;
 }
 
+.modeRow > div button {
+  min-block-size: 32px;
+  font-size: var(--text-xs);
+}
+
 .statusAfter {
   inline-size: auto;
-  flex: 1 1 150px;
-  min-block-size: 38px;
+  flex: 1 1 140px;
+  min-block-size: 36px;
   padding-block: 4px;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .inputRow {
@@ -347,17 +607,22 @@
   resize: none;
   outline: none;
   line-height: 1.45;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
 }
 
 .input:focus {
-  border-color: var(--primary);
+  border-color: var(--focus);
   background: var(--surface);
-  box-shadow: 0 0 0 3px var(--primary-soft);
+  box-shadow: var(--ring);
 }
 
 .composerInternal .input {
   background: var(--bubble-note);
   border-style: dashed;
+  border-color: color-mix(in srgb, var(--warning) 55%, transparent);
 }
 
 .send {
@@ -369,10 +634,23 @@
   place-items: center;
   background: var(--primary);
   color: var(--primary-ink);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 30%, transparent);
+  transition:
+    transform var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease);
+}
+
+.send:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+
+.send:active:not(:disabled) {
+  transform: scale(0.93);
 }
 
 .send:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
+  box-shadow: none;
 }
 
 [dir='rtl'] .send svg {
@@ -380,8 +658,14 @@
 }
 
 .closedNote {
-  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: var(--text-sm);
   color: var(--ink-muted);
   text-align: center;
-  padding: 6px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
 }
