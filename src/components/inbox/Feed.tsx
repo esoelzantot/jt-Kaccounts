@@ -1,12 +1,12 @@
 'use client';
 
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Copy, Flame, MessagesSquare } from 'lucide-react';
 import type { Ticket } from '@/types';
 import { useData } from '@/components/providers/DataProvider';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { useToast } from '@/components/providers/ToastProvider';
-import { Button, Journey, StatusBadge, ui } from '@/components/ui';
+import { Button, Journey, Lightbox, StatusBadge, ui } from '@/components/ui';
 import { SlaChip } from '@/components/sla/SlaChip';
 import { isReplyClockStatus } from '@/lib/sla';
 import { addDaysToKey, dateKey, formatDateTime, formatTime } from '@/lib/time';
@@ -40,6 +40,7 @@ export function RequestBubble({
   const pt = data.problemTypes.find((p) => p.id === tk.problemTypeId);
   const late = isReplyClockStatus(tk.status) && !!tk.replyDueAt && tk.replyDueAt <= now;
   const replies = tk.replyCount;
+  const [viewing, setViewing] = useState<number | null>(null);
 
   // The reply clock is our internal promise: staff see it, shippers see the journey instead.
   const viewerIsShipper = side === 'out';
@@ -93,10 +94,24 @@ export function RequestBubble({
       ) : null}
       {tk.images.length ? (
         <div className={s.thumbs}>
-          {tk.images.map((img) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={img.publicId} src={img.url.replace('/upload/', '/upload/c_fill,w_160,h_160,q_auto,f_auto/')} alt="" loading="lazy" />
+          {tk.images.map((img, n) => (
+            <button
+              key={img.publicId}
+              type="button"
+              className={s.thumbBtn}
+              aria-label={t('lightbox.open')}
+              // The card itself opens the thread; a thumbnail opens the image viewer instead.
+              onClick={(e) => {
+                e.stopPropagation();
+                setViewing(n);
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img.url.replace('/upload/', '/upload/c_fill,w_160,h_160,q_auto,f_auto/')} alt="" loading="lazy" />
+            </button>
           ))}
+          {viewing !== null ? <Lightbox images={tk.images.map((x) => x.url)} index={viewing} onClose={() => setViewing(null)} /> : null}
         </div>
       ) : null}
       <div className={s.msgFoot}>

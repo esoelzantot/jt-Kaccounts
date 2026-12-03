@@ -526,5 +526,14 @@
     "system": "Auto",
     "light": "Light",
     "dark": "Dark"
+  },
+  "lightbox": {
+    "title": "Image viewer",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "download": "Download image",
+    "prev": "Previous image",
+    "next": "Next image",
+    "open": "View image"
   }
 }

@@ -9,6 +9,7 @@ import s from './ui.module.css';
 
 export { s as ui };
 export { Journey, journeyIndex } from './Journey';
+export { Lightbox } from './Lightbox';
 
 type BtnVariant = 'default' | 'primary' | 'ghost' | 'danger';
 

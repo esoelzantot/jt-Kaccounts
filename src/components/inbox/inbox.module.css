@@ -661,6 +661,19 @@ li[data-late] .groupSub {
   gap: 6px;
 }
 
+.thumbBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-sm);
+  cursor: zoom-in;
+}
+
+.thumbBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
 .thumbs img {
   inline-size: 64px;
   block-size: 64px;
