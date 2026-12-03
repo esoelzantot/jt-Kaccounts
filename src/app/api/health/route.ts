@@ -45,7 +45,7 @@ export async function GET() {
   const auth = await timed(() => adminAuth().createCustomToken('_health'));
   const ok = Object.entries(env).every(([k, v]) => v || k === 'demoMode' || k === 'CLOUDINARY') && firestore.ok && duplicateQuery.ok && auth.ok;
   return NextResponse.json(
-    { ok, region: process.env.VERCEL_REGION ?? 'local', env, checks: { firestore, duplicateQuery, auth } },
+    { ok, region: process.env.VERCEL_REGION ?? 'local', node: process.version, env, checks: { firestore, duplicateQuery, auth } },
     { status: ok ? 200 : 500, headers: { 'cache-control': 'no-store' } },
   );
 }
