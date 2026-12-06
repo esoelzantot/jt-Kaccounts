@@ -10,6 +10,7 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function role() { return request.auth.token.role; }
     function isStaff() { return signedIn() && (role() == 'kaccount' || role() == 'admin'); }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
     function isShipper() { return signedIn() && role() == 'shipper'; }
     function myShipperId() { return request.auth.token.shipperId; }
 
@@ -37,9 +38,16 @@ service cloud.firestore {
       }
     }
 
+    // Coverage is managed by admins (all writes go through admin-only API routes). A K account may
+    // only read delegations that involve them: the inbox needs the ones covering for them
+    // (queries must filter toUid == me or fromUid == me).
     match /delegations/{id} {
-      allow read: if isStaff();
+      allow read: if isAdmin()
+        || (isStaff() && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid));
     }
+
+    // shipperCodes/{codeLower}: unique customer-code reservations. Server (Admin SDK) only, so the
+    // catch-all deny above applies; listed here so nobody "opens" it by accident.
 
     // Shippers read their own stats for their dashboard (queries must filter shipperId == claim).
     match /stats/{id} {

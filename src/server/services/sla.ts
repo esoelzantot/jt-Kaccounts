@@ -1,13 +1,12 @@
 import 'server-only';
 import type { Ticket } from '@/types';
 import { REPLY_CLOCK_STATUSES } from '@/lib/sla';
-import { getEffectiveAssignee } from '@/lib/effective-assignee';
 import { deltaForBreach } from '@/lib/stats';
 import { planTransition } from '@/lib/transitions';
 import { revive } from '../convert';
 import { adminDb } from '../firebaseAdmin';
 import { notify } from './notifications';
-import { getDelegationsFrom, getSettings, getShipper, getSupervisorUids } from './reference';
+import { getAssignee, getSettings, getShipper, getSupervisorUids } from './reference';
 import { writeStats } from './stats';
 import { eventDoc } from './tickets';
 
@@ -25,7 +24,7 @@ export interface SlaRunResult {
 
 async function assigneeUid(shipperId: string, now: Date): Promise<string | null> {
   const shipper = await getShipper(shipperId);
-  return getEffectiveAssignee(shipper, await getDelegationsFrom(shipper.primaryKAccountUid), now).uid;
+  return (await getAssignee(shipper, now)).uid;
 }
 
 /**

@@ -10,14 +10,17 @@ import { isAdmin } from '@/lib/permissions';
 import type { MessageKey } from '@/i18n';
 import { GeneralSettings } from './GeneralSettings';
 import { ProblemTypesSettings } from './ProblemTypesSettings';
-import { ShippersSettings } from './ShippersSettings';
+import { AgentsSettings } from './AgentsSettings';
+import { CustomersSettings } from './CustomersSettings';
 import { UsersSettings } from './UsersSettings';
 import styles from './settings.module.css';
 
 const TABS: { key: string; label: MessageKey }[] = [
   { key: 'general', label: 'settings.general' },
   { key: 'problem-types', label: 'settings.problemTypes' },
-  { key: 'shippers', label: 'settings.shippers' },
+  // Admin only (this whole page is): customers = the `shippers` docs, agents = K Account users.
+  { key: 'customers', label: 'settings.customers' },
+  { key: 'agents', label: 'settings.agents' },
   { key: 'users', label: 'settings.users' },
 ];
 
@@ -25,7 +28,9 @@ function SettingsInner() {
   const { t, locale } = useI18n();
   const { claims } = useSession();
   const params = useSearchParams();
-  const tab = TABS.some((x) => x.key === params.get('tab')) ? params.get('tab')! : 'general';
+  // Old links to ?tab=shippers open the Customers tab that replaced it.
+  const asked = params.get('tab') === 'shippers' ? 'customers' : params.get('tab');
+  const tab = TABS.some((x) => x.key === asked) ? asked! : 'general';
 
   if (!isAdmin(claims.role)) return <EmptyState scene="error" title={t('errors.forbidden')} />;
 
@@ -41,7 +46,8 @@ function SettingsInner() {
       </nav>
       {tab === 'general' ? <GeneralSettings /> : null}
       {tab === 'problem-types' ? <ProblemTypesSettings /> : null}
-      {tab === 'shippers' ? <ShippersSettings /> : null}
+      {tab === 'customers' ? <CustomersSettings /> : null}
+      {tab === 'agents' ? <AgentsSettings /> : null}
       {tab === 'users' ? <UsersSettings /> : null}
     </div>
   );

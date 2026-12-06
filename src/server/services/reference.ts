@@ -1,6 +1,8 @@
 import 'server-only';
 import type { Delegation, GlobalSettings, ProblemType, Shipper, UserProfile } from '@/types';
 import { DEFAULT_CHANNEL_PREFS, DEFAULT_SETTINGS } from '@/lib/defaults';
+import type { AgentLike } from '@/lib/customers';
+import { getEffectiveAssignee, type EffectiveAssignee } from '@/lib/effective-assignee';
 import { adminDb } from '../firebaseAdmin';
 import { docData } from '../convert';
 import { HttpError } from '../http';
@@ -91,4 +93,23 @@ export function getShipperUserUids(shipperId: string): Promise<string[]> {
     const snap = await adminDb().collection('users').where('shipperId', '==', shipperId).where('role', '==', 'shipper').get();
     return snap.docs.filter((d) => !d.data().disabled).map((d) => d.id);
   });
+}
+
+/**
+ * The effective assignee for a shipper's requests (main agent, their delegate, or the sub agent while the
+ * main one is unavailable). Agent profiles are read only when a sub agent is set, so customers without one
+ * cost no extra reads and route exactly as before.
+ */
+export async function getAssignee(shipper: Shipper, now: Date): Promise<EffectiveAssignee> {
+  const backup = shipper.backupKAccountUid ?? null;
+  if (!backup || backup === shipper.primaryKAccountUid) {
+    return getEffectiveAssignee(shipper, await getDelegationsFrom(shipper.primaryKAccountUid), now);
+  }
+  const [fromMain, fromBackup, agents] = await Promise.all([
+    getDelegationsFrom(shipper.primaryKAccountUid),
+    getDelegationsFrom(backup),
+    cached(`routingAgents:${shipper.primaryKAccountUid}:${backup}`, () => getUsers([shipper.primaryKAccountUid, backup])),
+  ]);
+  const map = new Map<string, AgentLike>(agents.map((u) => [u.uid, u]));
+  return getEffectiveAssignee(shipper, [...fromMain, ...fromBackup], now, map);
 }

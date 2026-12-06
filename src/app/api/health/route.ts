@@ -36,14 +36,13 @@ export async function GET() {
     APP_URL: has('APP_URL'),
     CRON_SECRET: has('CRON_SECRET'),
     CLOUDINARY: has('CLOUDINARY_CLOUD_NAME') && has('CLOUDINARY_API_KEY') && has('CLOUDINARY_API_SECRET'),
-    demoMode: process.env.NEXT_PUBLIC_DEMO_MODE === 'true',
   };
   const firestore = await timed(() => adminDb().doc('settings/global').get());
   const duplicateQuery = await timed(() =>
     adminDb().collection('tickets').where('shipperId', '==', '_health').where('waybill', 'in', ['_']).where('status', 'in', ['new', 'waiting_us', 'waiting_shipper']).limit(1).get(),
   );
   const auth = await timed(() => adminAuth().createCustomToken('_health'));
-  const ok = Object.entries(env).every(([k, v]) => v || k === 'demoMode' || k === 'CLOUDINARY') && firestore.ok && duplicateQuery.ok && auth.ok;
+  const ok = Object.entries(env).every(([k, v]) => v || k === 'CLOUDINARY') && firestore.ok && duplicateQuery.ok && auth.ok;
   return NextResponse.json(
     { ok, region: process.env.VERCEL_REGION ?? 'local', node: process.version, env, checks: { firestore, duplicateQuery, auth } },
     { status: ok ? 200 : 500, headers: { 'cache-control': 'no-store' } },

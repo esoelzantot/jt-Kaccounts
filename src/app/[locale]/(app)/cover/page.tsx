@@ -11,7 +11,7 @@ import { Button, EmptyState, Field, Skeleton, ui } from '@/components/ui';
 import { api } from '@/lib/api';
 import { clientDb } from '@/lib/firebase';
 import { fromDoc } from '@/lib/client-convert';
-import { isAdmin, isStaff } from '@/lib/permissions';
+import { isAdmin } from '@/lib/permissions';
 import { isDelegationActive } from '@/lib/effective-assignee';
 import { formatDateTime } from '@/lib/time';
 import type { Delegation } from '@/types';
@@ -52,7 +52,8 @@ export default function CoverPage() {
       .catch(() => setList([]));
   }, [admin, user.uid, tick]);
 
-  if (!isStaff(claims.role)) return <EmptyState scene="error" title={t('errors.forbidden')} />;
+  // Admin only (AppShell redirects everyone else; POST/DELETE /api/delegations require admin).
+  if (!admin) return <EmptyState scene="error" title={t('errors.forbidden')} />;
 
   const now = new Date();
   const staffOptions = data.staffUsers.filter((u) => !u.disabled);

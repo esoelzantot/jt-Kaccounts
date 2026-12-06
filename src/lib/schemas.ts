@@ -134,10 +134,35 @@ export const problemTypeSchema = z.object({
   colorSlot: z.number().int().min(1).max(8).default(1),
 });
 
-export const shipperSchema = z.object({
-  id: z.string().regex(/^[a-z0-9_-]{2,40}$/).optional(),
-  name: z.string().trim().min(1).max(120),
-  primaryKAccountUid: z.string().min(1).max(128),
+/** Customer code: letters, digits, space, dot, dash, underscore; compared trimmed + lower-case. */
+export const CUSTOMER_CODE_RE = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$/;
+export const customerCodeKey = (code: string): string => code.trim().toLowerCase();
+
+/** Admin "Customers" tab: create (no id) or update a customer (stored in `shippers`). */
+export const customerSchema = z
+  .object({
+    id: z.string().min(1).max(128).optional(),
+    name: z.string().trim().min(1).max(120),
+    code: z.string().trim().regex(CUSTOMER_CODE_RE, 'code_invalid'),
+    primaryKAccountUid: z.string().min(1).max(128),
+    backupKAccountUid: z.string().min(1).max(128).nullable(),
+    active: z.boolean(),
+  })
+  .refine((v) => v.backupKAccountUid !== v.primaryKAccountUid, { message: 'same_agent', path: ['backupKAccountUid'] });
+
+/**
+ * Admin "Agents" tab: deactivate an agent (K account) and optionally move their customers first.
+ * mainTo: new main agent for customers where they are main (null = leave as is, the sub agent takes over).
+ * backup: what to do where they are the sub agent.
+ */
+export const deactivateAgentSchema = z.object({
+  uid: z.string().min(1).max(128),
+  mainTo: z.string().min(1).max(128).nullable(),
+  backup: z.discriminatedUnion('mode', [
+    z.object({ mode: z.literal('keep') }),
+    z.object({ mode: z.literal('clear') }),
+    z.object({ mode: z.literal('reassign'), to: z.string().min(1).max(128) }),
+  ]),
 });
 
 export const createUserSchema = z
@@ -158,6 +183,6 @@ export const updateUserSchema = z.object({
   shipperId: z.string().min(1).max(60).nullable().optional(),
   password: z.string().min(8).max(100).optional(),
   disabled: z.boolean().optional(),
+  /** Contact number (WhatsApp); null clears it. Optional, so older callers are unaffected. */
+  phone: z.string().trim().max(20).nullable().optional(),
 });
-
-export const demoLoginSchema = z.object({ role: z.enum(ROLES) });

@@ -6,17 +6,17 @@ import { useToast } from '@/components/providers/ToastProvider';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errorMessage';
 
-/** Calls an admin endpoint with toast feedback. */
+/** Calls an admin endpoint with toast feedback (`okMessage` overrides the default "saved" toast). */
 export function useSave() {
   const { t } = useI18n();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const save = useCallback(
-    async <T,>(path: string, body: unknown, method = 'POST'): Promise<T | null> => {
+    async <T,>(path: string, body: unknown, method = 'POST', okMessage?: string): Promise<T | null> => {
       setBusy(true);
       try {
         const res = await api<T>(path, { method, body });
-        toast(t('settings.saved'));
+        toast(okMessage ?? t('settings.saved'));
         return res;
       } catch (err) {
         toast(errorMessage(t, err), 'error');

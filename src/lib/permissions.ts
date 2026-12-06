@@ -8,6 +8,15 @@ export function isAdmin(role: Role | null | undefined): boolean {
   return role === 'admin';
 }
 
+/** Screens only admins may open (K accounts and shippers are redirected away). Paths are locale-less. */
+export const ADMIN_ONLY_PATHS = ['/reports', '/cover'] as const;
+
+/** Whether `role` may open the locale-less `path`. The API and Firestore rules enforce the same split. */
+export function canOpenPath(role: Role | null | undefined, path: string): boolean {
+  const adminOnly = ADMIN_ONLY_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+  return !adminOnly || isAdmin(role);
+}
+
 export interface Viewer {
   role: Role;
   shipperId: string | null;
