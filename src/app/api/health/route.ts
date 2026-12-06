@@ -36,13 +36,15 @@ export async function GET() {
     APP_URL: has('APP_URL'),
     CRON_SECRET: has('CRON_SECRET'),
     CLOUDINARY: has('CLOUDINARY_CLOUD_NAME') && has('CLOUDINARY_API_KEY') && has('CLOUDINARY_API_SECRET'),
+    // Private image storage for new uploads (Backblaze B2).
+    B2: has('B2_KEY_ID') && has('B2_APPLICATION_KEY') && has('B2_BUCKET') && has('B2_ENDPOINT'),
   };
   const firestore = await timed(() => adminDb().doc('settings/global').get());
   const duplicateQuery = await timed(() =>
     adminDb().collection('tickets').where('shipperId', '==', '_health').where('waybill', 'in', ['_']).where('status', 'in', ['new', 'waiting_us', 'waiting_shipper']).limit(1).get(),
   );
   const auth = await timed(() => adminAuth().createCustomToken('_health'));
-  const ok = Object.entries(env).every(([k, v]) => v || k === 'CLOUDINARY') && firestore.ok && duplicateQuery.ok && auth.ok;
+  const ok = Object.entries(env).every(([k, v]) => v || k === 'CLOUDINARY' || k === 'B2') && firestore.ok && duplicateQuery.ok && auth.ok;
   return NextResponse.json(
     { ok, region: process.env.VERCEL_REGION ?? 'local', node: process.version, env, checks: { firestore, duplicateQuery, auth } },
     { status: ok ? 200 : 500, headers: { 'cache-control': 'no-store' } },

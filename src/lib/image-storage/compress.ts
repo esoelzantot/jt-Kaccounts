@@ -1,6 +1,7 @@
 export const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
-export const MAX_BYTES = 1024 * 1024;
-const MAX_EDGE = 1600;
+/** Per-image cap; the server enforces the same 5 MB (MAX_UPLOAD_BYTES). */
+export const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_EDGE = 4096;
 
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -23,8 +24,8 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
 }
 
 /**
- * Resizes to at most 1600px on the long edge and re-encodes (WebP, JPEG
- * fallback) with decreasing quality until the file is under 1 MB.
+ * Resizes to at most 4096px on the long edge and re-encodes (WebP, JPEG fallback; this also drops
+ * EXIF data such as location) with decreasing quality until the file is under 5 MB.
  */
 export async function compressImage(file: File): Promise<File> {
   if (!ALLOWED_MIME.includes(file.type)) throw new Error('type');
@@ -38,7 +39,7 @@ export async function compressImage(file: File): Promise<File> {
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.82, 0.7, 0.58]) {
+    for (const quality of [0.9, 0.82, 0.7]) {
       const blob = (await toBlob(canvas, 'image/webp', quality)) ?? (await toBlob(canvas, 'image/jpeg', quality));
       if (blob && blob.size <= MAX_BYTES) {
         const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';

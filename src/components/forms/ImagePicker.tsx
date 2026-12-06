@@ -14,7 +14,7 @@ export interface PickedImage {
   url: string;
 }
 
-/** Pick up to 3 images, compress them client-side (< 1 MB), preview and remove before sending. */
+/** Pick up to 3 images, compress them client-side (up to 5 MB each), preview and remove before sending. */
 export function ImagePicker({ value, onChange, compact }: { value: PickedImage[]; onChange: (v: PickedImage[]) => void; compact?: boolean }) {
   const { t } = useI18n();
   const toast = useToast();

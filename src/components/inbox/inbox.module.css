@@ -1051,3 +1051,12 @@ li[data-late] .groupSub {
     display: none;
   }
 }
+
+/* Private image whose short-lived link is still loading. */
+.thumbBtn[aria-busy='true'] {
+  display: inline-block;
+  inline-size: 64px;
+  block-size: 64px;
+  background: var(--surface-sunken);
+  cursor: default;
+}

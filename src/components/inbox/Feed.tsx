@@ -10,6 +10,7 @@ import { Button, Journey, Lightbox, StatusBadge, ui } from '@/components/ui';
 import { SlaChip } from '@/components/sla/SlaChip';
 import { isReplyClockStatus } from '@/lib/sla';
 import { addDaysToKey, dateKey, formatDateTime, formatTime } from '@/lib/time';
+import { useImageSources, type ImageSource } from '@/hooks/useImageSources';
 import { TagChip } from './TagChip';
 import s from './inbox.module.css';
 
@@ -41,6 +42,8 @@ export function RequestBubble({
   const late = isReplyClockStatus(tk.status) && !!tk.replyDueAt && tk.replyDueAt <= now;
   const replies = tk.replyCount;
   const [viewing, setViewing] = useState<number | null>(null);
+  const sources = useImageSources(tk.images, 160);
+  const ready = sources.filter((x): x is ImageSource => !!x);
 
   // The reply clock is our internal promise: staff see it, shippers see the journey instead.
   const viewerIsShipper = side === 'out';
@@ -94,7 +97,10 @@ export function RequestBubble({
       ) : null}
       {tk.images.length ? (
         <div className={s.thumbs}>
-          {tk.images.map((img, n) => (
+          {tk.images.map((img, n) => {
+            const src = sources[n];
+            if (!src) return <span key={img.publicId} className={s.thumbBtn} aria-busy="true" />;
+            return (
             <button
               key={img.publicId}
               type="button"
@@ -103,15 +109,18 @@ export function RequestBubble({
               // The card itself opens the thread; a thumbnail opens the image viewer instead.
               onClick={(e) => {
                 e.stopPropagation();
-                setViewing(n);
+                setViewing(ready.indexOf(src));
               }}
               onKeyDown={(e) => e.stopPropagation()}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url.replace('/upload/', '/upload/c_fill,w_160,h_160,q_auto,f_auto/')} alt="" loading="lazy" />
+              <img src={src.thumb} alt="" loading="lazy" />
             </button>
-          ))}
-          {viewing !== null ? <Lightbox images={tk.images.map((x) => x.url)} index={viewing} onClose={() => setViewing(null)} /> : null}
+            );
+          })}
+          {viewing !== null && ready.length ? (
+            <Lightbox images={ready.map((x) => x.full)} downloads={ready.map((x) => x.download)} index={viewing} onClose={() => setViewing(null)} />
+          ) : null}
         </div>
       ) : null}
       <div className={s.msgFoot}>

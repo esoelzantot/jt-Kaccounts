@@ -10,7 +10,18 @@ import s from './lightbox.module.css';
  * In-app image viewer: images open over the app instead of a new browser tab.
  * Esc closes, arrow keys / swipe move between images, the image toggles zoom on click.
  */
-export function Lightbox({ images, index, onClose }: { images: string[]; index: number; onClose: () => void }) {
+export function Lightbox({
+  images,
+  downloads,
+  index,
+  onClose,
+}: {
+  images: string[];
+  /** Download link per image (private storage signs its own); defaults to a Cloudinary attachment URL. */
+  downloads?: string[];
+  index: number;
+  onClose: () => void;
+}) {
   const { t, locale } = useI18n();
   const [i, setI] = useState(index);
   const [zoom, setZoom] = useState(false);
@@ -55,7 +66,7 @@ export function Lightbox({ images, index, onClose }: { images: string[]; index: 
 
   const src = images[i] ?? '';
   // Cloudinary serves the original as a download with fl_attachment.
-  const downloadUrl = src.includes('/upload/') ? src.replace('/upload/', '/upload/fl_attachment/') : src;
+  const downloadUrl = downloads?.[i] ?? (src.includes('/upload/') ? src.replace('/upload/', '/upload/fl_attachment/') : src);
   const PrevIcon = rtl ? ChevronRight : ChevronLeft;
   const NextIcon = rtl ? ChevronLeft : ChevronRight;
 

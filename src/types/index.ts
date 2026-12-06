@@ -109,8 +109,15 @@ export interface GlobalSettings {
   waybillRegex: string;
 }
 
+/**
+ * A ticket image. Two storages, both kept readable:
+ * - 'b2' (current): private Backblaze B2 object; `publicId` is the object key, there is no stored `url`
+ *   (the app asks /api/images/urls for short-lived links).
+ * - 'cloudinary' (older images; `provider` missing): public `url` + Cloudinary `publicId`.
+ */
 export interface TicketImage {
-  url: string;
+  provider?: 'cloudinary' | 'b2';
+  url?: string;
   publicId: string;
   width?: number;
   height?: number;

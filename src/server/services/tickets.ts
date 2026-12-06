@@ -14,7 +14,7 @@ import type { AuthUser } from '../auth';
 import { revive } from '../convert';
 import { adminDb } from '../firebaseAdmin';
 import { forbidden, HttpError, notFound } from '../http';
-import { assertOwnImages } from '../storage/cloudinary';
+import { assertImages } from '../storage/images';
 import { inBackground, notify } from './notifications';
 import { getAssignee, getProblemType, getSettings, getShipper, getShipperUserUids, getUserName } from './reference';
 import { writeStats } from './stats';
@@ -163,7 +163,7 @@ export async function createTicket(user: AuthUser, input: CreateTicketInput): Pr
 
   const [settings, pt, shipper] = await Promise.all([getSettings(), getProblemType(input.problemTypeId), getShipper(shipperId)]);
   const extra = checkExtra(pt, input.extra);
-  assertOwnImages(input.images, { uid: user.uid });
+  await assertImages(input.images, { uid: user.uid, shipperId });
 
   const dups = await queryOpenDuplicates(shipperId, [waybill]);
   if (dups.length && !input.force) {
@@ -278,12 +278,17 @@ export async function replyToTicket(
     if (!isStaff(user.role)) throw forbidden('internal_notes_staff_only');
     const snap = await ref.get();
     if (!snap.exists) throw notFound();
-    assertOwnImages(input.images, { uid: user.uid, ticketId });
+    await assertImages(input.images, { uid: user.uid, ticketId, shipperId: snap.get('shipperId') as string, internal: true });
     await ref.collection('internalNotes').add({ authorUid: user.uid, authorName: user.name, text: input.text, images: input.images, createdAt: now });
     return { status: null };
   }
 
-  assertOwnImages(input.images, { uid: user.uid, ticketId });
+  if (input.images.length) {
+    // The ticket's shipper decides which uploaded keys may be attached (one read, only when there are images).
+    const snap = await ref.get();
+    if (!snap.exists) throw notFound();
+    await assertImages(input.images, { uid: user.uid, ticketId, shipperId: snap.get('shipperId') as string });
+  }
   const settings = await getSettings();
   const staffSide = isStaff(user.role) && !opts.followUp;
 

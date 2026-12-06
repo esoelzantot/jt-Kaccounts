@@ -57,7 +57,7 @@ export function SingleRequestForm() {
       }
       const uploaded = await imageStorage.upload(
         images.map((i) => i.file),
-        {},
+        staff ? { shipperId } : {},
       );
       const res = await api<{ ticketId: string; followUp: boolean }>('/api/tickets', {
         body: {
