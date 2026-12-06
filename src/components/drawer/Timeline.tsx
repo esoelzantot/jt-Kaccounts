@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react';
 import { AlarmClock, ArrowRightLeft, Check, Clock3, Lock, RotateCw, ShieldAlert, Trash2, TriangleAlert, Users } from 'lucide-react';
 import type { TicketImage } from '@/types';
 import type { TimelineItem } from '@/hooks/useTicketDetail';
+import { useImageSources, type ImageSource } from '@/hooks/useImageSources';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { EmptyState, Lightbox, StatusBadge } from '@/components/ui';
 import { addDaysToKey, dateKey, formatDateTime, formatTime } from '@/lib/time';
@@ -13,16 +14,25 @@ import styles from './drawer.module.css';
 function Images({ images }: { images: TicketImage[] }) {
   const { t } = useI18n();
   const [open, setOpen] = useState<number | null>(null);
+  const sources = useImageSources(images, 240);
   if (!images?.length) return null;
+  const ready = sources.filter((x): x is ImageSource => !!x);
   return (
     <div className={styles.imgs}>
-      {images.map((img, n) => (
-        <button key={img.publicId} type="button" className={styles.imgBtn} aria-label={t('lightbox.open')} onClick={() => setOpen(n)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={img.url.replace('/upload/', '/upload/c_fill,w_240,h_240,q_auto,f_auto/')} alt="" loading="lazy" />
-        </button>
-      ))}
-      {open !== null ? <Lightbox images={images.map((x) => x.url)} index={open} onClose={() => setOpen(null)} /> : null}
+      {images.map((img, n) => {
+        const src = sources[n];
+        return src ? (
+          <button key={img.publicId} type="button" className={styles.imgBtn} aria-label={t('lightbox.open')} onClick={() => setOpen(ready.indexOf(src))}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src.thumb} alt="" loading="lazy" />
+          </button>
+        ) : (
+          <span key={img.publicId} className={styles.imgBtn} aria-busy="true" />
+        );
+      })}
+      {open !== null && ready.length ? (
+        <Lightbox images={ready.map((x) => x.full)} downloads={ready.map((x) => x.download)} index={open} onClose={() => setOpen(null)} />
+      ) : null}
     </div>
   );
 }

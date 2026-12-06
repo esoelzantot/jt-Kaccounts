@@ -69,7 +69,7 @@ export function Composer({ shipperId, onCreated, onOpen }: { shipperId: string |
       }
       const uploaded = await imageStorage.upload(
         images.map((i) => i.file),
-        {},
+        { shipperId },
       );
       const res = await api<{ ticketId: string; followUp: boolean }>('/api/tickets', {
         body: {

@@ -17,7 +17,8 @@
     "icons": "node scripts/make-icons.mjs",
     "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes",
     "deploy:firestore": "tsx --env-file-if-exists=.env.local scripts/deploy-firestore.ts",
-    "bootstrap": "tsx --env-file-if-exists=.env.local scripts/reset-and-bootstrap.ts"
+    "bootstrap": "tsx --env-file-if-exists=.env.local scripts/reset-and-bootstrap.ts",
+    "b2:cors": "tsx --env-file-if-exists=.env.local scripts/b2-cors.ts"
   },
   "dependencies": {
     "@tanstack/react-table": "8.21.3",

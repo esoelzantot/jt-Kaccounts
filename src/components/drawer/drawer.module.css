@@ -682,3 +682,12 @@
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
 }
+
+/* Private image whose short-lived link is still loading. */
+.imgBtn[aria-busy='true'] {
+  display: inline-block;
+  inline-size: 120px;
+  block-size: 120px;
+  background: var(--surface-sunken);
+  cursor: default;
+}

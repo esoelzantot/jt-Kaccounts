@@ -57,9 +57,10 @@ export function assertOwnImages(images: TicketImage[], ctx: { uid: string; ticke
   const okFolders = [`${root}/drafts/${ctx.uid}/`, ...(ctx.ticketId ? [`${root}/tickets/${ctx.ticketId}/`] : [])];
   for (const img of images) {
     const prefix = `https://res.cloudinary.com/${cloudName}/image/upload/`;
-    const okUrl = !!cloudName && img.url.startsWith(prefix);
+    const url = img.url ?? '';
+    const okUrl = !!cloudName && url.startsWith(prefix);
     // The URL must point at this publicId, not at another user's image in the same account.
-    const okId = okFolders.some((f) => img.publicId.startsWith(f)) && img.url.includes(`/${img.publicId}.`);
+    const okId = okFolders.some((f) => img.publicId.startsWith(f)) && url.includes(`/${img.publicId}.`);
     if (!(okUrl && okId)) throw new HttpError(400, 'invalid_image');
   }
 }

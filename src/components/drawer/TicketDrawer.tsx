@@ -80,7 +80,7 @@ export function TicketThread({ ticketId, onClose, closeAs = 'x' }: { ticketId: s
   async function deliver(key: string, text: string, files: File[], sendMode: 'reply' | 'internal', status: TicketStatus | '') {
     if (!ticket) return;
     try {
-      const uploaded = await imageStorage.upload(files, { ticketId: ticket.id });
+      const uploaded = await imageStorage.upload(files, { ticketId: ticket.id, internal: sendMode === 'internal' });
       await api(`/api/tickets/${ticket.id}/reply`, {
         body: { text, images: uploaded, mode: sendMode, ...(staff && sendMode === 'reply' && status ? { status } : {}) },
       });

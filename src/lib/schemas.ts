@@ -4,12 +4,17 @@ import { ROLES, TICKET_STATUSES } from '@/types';
 export const MAX_IMAGES = 3;
 export const MAX_TEXT = 2000;
 
-export const imageSchema = z.object({
-  url: z.url().max(500),
-  publicId: z.string().min(1).max(200),
-  width: z.number().int().positive().optional(),
-  height: z.number().int().positive().optional(),
-});
+const dims = {
+  width: z.number().int().positive().max(20000).optional(),
+  height: z.number().int().positive().max(20000).optional(),
+};
+
+/** New images: a private B2 object key (checked against the uploader and shipper on the server). */
+const b2ImageSchema = z.object({ provider: z.literal('b2'), publicId: z.string().min(1).max(300), ...dims });
+/** Older images: a public Cloudinary URL (still accepted so in-flight clients keep working). */
+const cloudinaryImageSchema = z.object({ provider: z.literal('cloudinary').optional(), url: z.url().max(500), publicId: z.string().min(1).max(200), ...dims });
+
+export const imageSchema = z.union([b2ImageSchema, cloudinaryImageSchema]);
 
 const waybill = z.string().trim().min(3).max(40);
 const extra = z.record(z.string().max(40), z.union([z.string().max(200), z.number()])).default({});
@@ -71,6 +76,27 @@ export const delegationSchema = z
   })
   .refine((v) => new Date(v.endAt) > new Date(v.startAt), { message: 'end_before_start', path: ['endAt'] })
   .refine((v) => v.fromUid !== v.toUid, { message: 'same_user', path: ['toUid'] });
+
+/** Image keys to get short-lived view links for (one ticket's timeline at a time). */
+export const imageUrlsSchema = z.object({ keys: z.array(z.string().min(1).max(300)).min(1).max(60) });
+
+/** Ask for signed upload links: one entry per (already compressed) file; the size cap is checked server-side. */
+export const uploadRequestSchema = z.object({
+  files: z
+    .array(
+      z.object({
+        type: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+        size: z.number().int().positive(),
+        w: z.number().int().positive().max(20000).optional(),
+        h: z.number().int().positive().max(20000).optional(),
+      }),
+    )
+    .min(1)
+    .max(MAX_IMAGES),
+  ticketId: z.string().min(1).max(60).optional(),
+  shipperId: z.string().min(1).max(128).optional(),
+  internal: z.boolean().optional(),
+});
 
 export const signUploadSchema = z.object({
   count: z.number().int().min(1).max(MAX_IMAGES),
