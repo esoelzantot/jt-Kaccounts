@@ -41,6 +41,24 @@ export interface Shipper {
   primaryKAccountUid: string;
   /** Denormalized so shippers can see who handles them (they can't read staff profiles). */
   primaryKAccountName?: string;
+  // Customer management fields (admin "Customers" tab). All optional so older docs stay valid.
+  /** Customer code as typed (display). Unique case-insensitively via shipperCodes/{codeLower}. */
+  code?: string;
+  /** trim().toLowerCase() of `code`; the uniqueness key. */
+  codeLower?: string;
+  /** Sub (backup) agent, shown as the effective agent when the main one is unavailable. */
+  backupKAccountUid?: string | null;
+  backupKAccountName?: string;
+  /**
+   * Denormalized name of whoever handles the customer now (main agent, or the sub agent while the main one
+   * is unavailable), so shippers, who cannot read staff profiles, see the right person. Server-maintained.
+   */
+  handlerName?: string | null;
+  /** True when `handlerName` is the sub agent standing in. */
+  handlerIsBackup?: boolean;
+  /** Soft delete. Missing means active. */
+  active?: boolean;
+  updatedAt?: Date;
   createdAt: Date;
 }
 

@@ -3,22 +3,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { Briefcase, ShieldCheck, Store } from 'lucide-react';
 import { clientAuth } from '@/lib/firebase';
-import { demoSignIn } from '@/lib/demo-client';
-import { isDemoMode } from '@/lib/demo';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { Button, Field, ui } from '@/components/ui';
 import { Logo, Mascot } from '@/components/shell/Logo';
-import type { Role } from '@/types';
 import styles from './login.module.css';
-
-const DEMO_ROLES: { role: Role; icon: typeof Store }[] = [
-  { role: 'shipper', icon: Store },
-  { role: 'kaccount', icon: Briefcase },
-  { role: 'admin', icon: ShieldCheck },
-];
 
 export default function LoginPage() {
   const { t, locale } = useI18n();
@@ -26,9 +16,11 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Email + password only. The role (and so the landing page) comes from the verified ID token claims
+  // that AuthProvider reads after sign-in; nothing on this page can pick or override it.
   useEffect(() => {
     if (status === 'signedIn') router.replace(`/${locale}/requests`);
     if (status === 'noRole') setError(t('auth.noRole'));
@@ -36,26 +28,14 @@ export default function LoginPage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setBusy('form');
+    setBusy(true);
     setError(null);
     try {
       await signInWithEmailAndPassword(clientAuth(), email.trim(), password);
     } catch {
       setError(t('auth.invalid'));
     } finally {
-      setBusy(null);
-    }
-  }
-
-  async function onDemo(role: Role) {
-    setBusy(role);
-    setError(null);
-    try {
-      await demoSignIn(role);
-    } catch {
-      setError(t('errors.generic'));
-    } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
 
@@ -88,29 +68,12 @@ export default function LoginPage() {
                 {error}
               </p>
             ) : null}
-            <Button type="submit" variant="primary" disabled={!!busy}>
-              {busy === 'form' ? t('auth.signingIn') : t('auth.signIn')}
+            <Button type="submit" variant="primary" disabled={busy}>
+              {busy ? t('auth.signingIn') : t('auth.signIn')}
             </Button>
           </form>
         )}
-
-        {isDemoMode() && status !== 'unconfigured' ? (
-          <div className={styles.demo}>
-            <span className={styles.muted}>{t('auth.demo')}</span>
-            <div className={styles.demoGrid}>
-              {DEMO_ROLES.map(({ role, icon: Icon }) => (
-                <Button key={role} onClick={() => onDemo(role)} disabled={!!busy}>
-                  <Icon size={18} aria-hidden />
-                  {busy === role ? '…' : t(`roles.${role}`)}
-                </Button>
-              ))}
-            </div>
-          </div>
-        ) : null}
       </section>
-      <a className={styles.lang} href={`/${locale === 'ar' ? 'en' : 'ar'}/login`}>
-        {t('nav.language')}
-      </a>
     </main>
   );
 }

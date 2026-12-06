@@ -4,7 +4,6 @@ import type { ExtraValues, GlobalSettings, ProblemType, Shipper, Ticket, TicketI
 import type { BulkCreateInput, CreateTicketInput, ReplyInput } from '@/lib/schemas';
 import { normalizeWaybill } from '@/lib/bulk-parse';
 import { chunk, DUPLICATE_QUERY_CHUNK, findOpenDuplicates, OPEN_STATUSES, type DuplicateMatch } from '@/lib/duplicates';
-import { getEffectiveAssignee } from '@/lib/effective-assignee';
 import { canTransition, canViewTicket, isStaff, statusAfterReply } from '@/lib/permissions';
 import { validateExtraFields } from '@/lib/problem-fields';
 import { addBusinessMinutes, startReplyClock } from '@/lib/sla';
@@ -17,7 +16,7 @@ import { adminDb } from '../firebaseAdmin';
 import { forbidden, HttpError, notFound } from '../http';
 import { assertOwnImages } from '../storage/cloudinary';
 import { inBackground, notify } from './notifications';
-import { getDelegationsFrom, getProblemType, getSettings, getShipper, getShipperUserUids, getUserName } from './reference';
+import { getAssignee, getProblemType, getSettings, getShipper, getShipperUserUids, getUserName } from './reference';
 import { writeStats } from './stats';
 
 const db = () => adminDb();
@@ -70,8 +69,9 @@ function checkExtra(pt: ProblemType, extra: Record<string, unknown>): ExtraValue
   return res.values;
 }
 
-async function assignee(shipper: Shipper, now: Date) {
-  return getEffectiveAssignee(shipper, await getDelegationsFrom(shipper.primaryKAccountUid), now);
+/** Main agent, their delegate, or the sub agent while the main one is unavailable. */
+function assignee(shipper: Shipper, now: Date) {
+  return getAssignee(shipper, now);
 }
 
 function problemParams(pt: ProblemType) {

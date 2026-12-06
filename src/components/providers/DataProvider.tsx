@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firesto
 import { clientDb } from '@/lib/firebase';
 import { fromDoc, revive } from '@/lib/client-convert';
 import { DEFAULT_SETTINGS } from '@/lib/defaults';
+import { effectiveAgent } from '@/lib/customers';
 import { shippersHandledBy } from '@/lib/effective-assignee';
 import { isStaff } from '@/lib/permissions';
 import type { Delegation, GlobalSettings, ProblemType, Shipper, UserProfile } from '@/types';
@@ -24,6 +25,8 @@ interface DataValue {
   problemName: (id: string) => string;
   shipperName: (id: string) => string;
   userName: (uid: string | null | undefined) => string;
+  /** Who handles a shipper now: the main agent, or the sub agent (viaBackup) while the main is unavailable. */
+  handlerOf: (shipper: Shipper) => { name: string; viaBackup: boolean };
   reload: () => void;
 }
 
@@ -107,11 +110,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const userMap = new Map(state.staffUsers.map((u) => [u.uid, u]));
     // The shippers collection is already loaded for the filter dropdown, so
     // "my shippers" (own + delegated) costs no extra reads.
+    const staff = !!claims && isStaff(claims.role);
     const myShipperIds =
-      claims && isStaff(claims.role) && user && state.ready ? shippersHandledBy(user.uid, state.shippers, state.delegationsToMe, now) : null;
+      staff && user && state.ready ? shippersHandledBy(user.uid, state.shippers, state.delegationsToMe, now, userMap) : null;
     return {
       ...state,
       myShipperIds,
+      // Staff compute it live from staff profiles; shippers cannot read those and use the server-kept copy.
+      handlerOf: (sh) => {
+        if (staff) {
+          const eff = effectiveAgent(sh, userMap);
+          const uid = eff.uid ?? sh.primaryKAccountUid;
+          return { name: userMap.get(uid)?.name ?? '', viaBackup: eff.viaBackup };
+        }
+        return { name: sh.handlerName ?? sh.primaryKAccountName ?? '', viaBackup: !!sh.handlerName && !!sh.handlerIsBackup };
+      },
       problemName: (id) => {
         const p = ptMap.get(id);
         return p ? (locale === 'ar' ? p.nameAr : p.nameEn) : id;

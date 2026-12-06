@@ -10,7 +10,7 @@ import { Button, EmptyState, ErrorState, Skeleton, ui } from '@/components/ui';
 import { formatMinutes } from '@/components/sla/SlaChip';
 import { clientDb } from '@/lib/firebase';
 import { fromDoc } from '@/lib/client-convert';
-import { isStaff } from '@/lib/permissions';
+import { isAdmin } from '@/lib/permissions';
 import { aggregateStats, type ReportSummary } from '@/lib/stats';
 import { addDaysToKey, dateKey, formatDateTime, formatNumber } from '@/lib/time';
 import { TICKET_STATUSES, type StatsDoc } from '@/types';
@@ -56,7 +56,7 @@ export default function ReportsPage() {
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    if (!isStaff(claims.role)) return;
+    if (!isAdmin(claims.role)) return; // admin only (AppShell redirects everyone else)
     let cancelled = false;
     setDocs(null);
     setError(false);
@@ -79,7 +79,7 @@ export default function ReportsPage() {
     return aggregateStats(docs, primary);
   }, [docs, data.shippers]);
 
-  if (!isStaff(claims.role)) return <EmptyState scene="error" title={t('errors.forbidden')} />;
+  if (!isAdmin(claims.role)) return <EmptyState scene="error" title={t('errors.forbidden')} />;
 
   const ms = (v: number | null) => (v === null ? '—' : formatMinutes(v / 60000, t));
 

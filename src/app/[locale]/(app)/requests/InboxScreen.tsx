@@ -1,10 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowRight, BarChart3, BellRing, CheckCircle2, Hourglass, Inbox, LayoutList, MessagesSquare, Search, TriangleAlert, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BellRing, CheckCircle2, Hourglass, Inbox, LayoutList, MessagesSquare, Search, TriangleAlert, Users } from 'lucide-react';
 import { useSession } from '@/components/providers/AuthProvider';
 import { useData } from '@/components/providers/DataProvider';
 import { useI18n } from '@/components/providers/I18nProvider';
@@ -148,20 +147,20 @@ export function InboxScreen() {
   const activeTags = data.problemTypes.filter((p) => p.active || tagCounts[p.id]);
 
   const title = staff ? (shipper ? shipper.name : myOnly ? t('inbox.allGroups') : t('inbox.allShippers')) : data.shipperName(claims.shipperId ?? '');
+  // "Handled by": the main agent, or the sub agent (marked) while the main one is unavailable.
+  const handledBy = (sh: (typeof data.shippers)[number]) => {
+    const h = data.handlerOf(sh);
+    return t(h.viaBackup ? 'inbox.handledByBackup' : 'inbox.handledBy', { name: h.name || '—' });
+  };
   const subtitle = staff
     ? shipper
       ? groupBadge?.needs
         ? t('inbox.needsAction', { n: groupBadge.needs })
-        : t('inbox.handledBy', {
-            name: data.userName(shipper.primaryKAccountUid),
-          })
+        : handledBy(shipper)
       : t('inbox.groups')
     : data.shippers[0]
-      ? t('inbox.handledBy', {
-          name: data.shippers[0].primaryKAccountName || data.userName(data.shippers[0].primaryKAccountUid) || '—',
-        })
+      ? handledBy(data.shippers[0])
       : '';
-  const dashHref = `/${locale}/dashboard${staff && shipper ? `?shipper=${shipper.id}` : ''}`;
 
   const searchRef = useRef<HTMLInputElement>(null);
   const searchRefCompact = useRef<HTMLInputElement>(null);
@@ -234,16 +233,7 @@ export function InboxScreen() {
         <span>{subtitle}</span>
       </div>
       {searchBox(false)}
-      {staff ? (
-        <div className={s.headActions}>
-          <Link href={dashHref} className={`${ui.iconBtn}`} aria-label={t('inbox.dashboard')} title={t('inbox.dashboard')}>
-            <BarChart3 size={20} />
-          </Link>
-          <IconButton label={t('inbox.viewTable')} onClick={() => setParams({ view: 'table', ticket: null })} className={s.hideCompact}>
-            <LayoutList size={20} />
-          </IconButton>
-        </div>
-      ) : null}
+      {/* Dashboard and table view are reached from the side rail (AppShell), not from icons here. */}
     </div>
   );
 

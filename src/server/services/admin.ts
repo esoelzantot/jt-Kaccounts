@@ -2,10 +2,11 @@ import 'server-only';
 import type { Role } from '@/types';
 import { DEFAULT_CHANNEL_PREFS } from '@/lib/defaults';
 import type { z } from 'zod';
-import type { createUserSchema, problemTypeSchema, settingsSchema, shipperSchema, updateUserSchema } from '@/lib/schemas';
+import type { createUserSchema, problemTypeSchema, settingsSchema, updateUserSchema } from '@/lib/schemas';
 import { adminAuth, adminDb } from '../firebaseAdmin';
 import { HttpError } from '../http';
 import { invalidate } from './reference';
+import { refreshHandlersFor } from './customers';
 
 export async function setClaims(uid: string, role: Role, shipperId: string | null): Promise<void> {
   await adminAuth().setCustomUserClaims(uid, { role, ...(role === 'shipper' && shipperId ? { shipperId } : {}) });
@@ -64,16 +65,23 @@ export async function updateUser(input: z.infer<typeof updateUserSchema>): Promi
     shipperId,
     ...(input.name ? { name: input.name } : {}),
     ...(input.disabled !== undefined ? { disabled: input.disabled } : {}),
+    ...(input.phone !== undefined ? { phone: input.phone || null } : {}),
   });
   // Shippers show their K account's name from a denormalized copy.
   if (input.name && role !== 'shipper') {
-    const owned = await adminDb().collection('shippers').where('primaryKAccountUid', '==', input.uid).get();
-    if (!owned.empty) {
+    const [owned, backing] = await Promise.all([
+      adminDb().collection('shippers').where('primaryKAccountUid', '==', input.uid).get(),
+      adminDb().collection('shippers').where('backupKAccountUid', '==', input.uid).get(),
+    ]);
+    if (!owned.empty || !backing.empty) {
       const batch = adminDb().batch();
       owned.docs.forEach((d) => batch.update(d.ref, { primaryKAccountName: input.name }));
+      backing.docs.forEach((d) => batch.update(d.ref, { backupKAccountName: input.name }));
       await batch.commit();
     }
   }
+  // Availability or the name changed: keep the handler shown to shippers in sync.
+  if (input.disabled !== undefined || input.name || input.role !== undefined) await refreshHandlersFor(input.uid);
   invalidate();
 }
 
@@ -94,16 +102,5 @@ export async function saveProblemType(input: z.infer<typeof problemTypeSchema>):
   const ref = id ? adminDb().doc(`problemTypes/${id}`) : adminDb().collection('problemTypes').doc();
   await ref.set(data, { merge: true });
   invalidate('problemTypes');
-  return { id: ref.id };
-}
-
-export async function saveShipper(input: z.infer<typeof shipperSchema>): Promise<{ id: string }> {
-  const k = await adminDb().doc(`users/${input.primaryKAccountUid}`).get();
-  if (!k.exists || !['kaccount', 'admin'].includes(k.get('role'))) throw new HttpError(400, 'kaccount_required');
-  const { id, ...data } = input;
-  const ref = id ? adminDb().doc(`shippers/${id}`) : adminDb().collection('shippers').doc();
-  const existing = id ? await ref.get() : null;
-  await ref.set({ ...data, primaryKAccountName: (k.get('name') as string) ?? '', ...(existing?.exists ? {} : { createdAt: new Date() }) }, { merge: true });
-  invalidate(`shipper:${ref.id}`);
   return { id: ref.id };
 }

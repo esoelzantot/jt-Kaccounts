@@ -310,12 +310,6 @@ li[data-late] .groupSub {
   color: var(--ink-muted);
 }
 
-.headActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .searchMini {
   inline-size: min(240px, 40vw);
 }

@@ -105,8 +105,10 @@ export function ShipperRail({
         {showAllRow ? row('all', t('inbox.allShippers'), total.needs ? t('inbox.needsAction', { n: total.needs }) : t('inbox.allClear'), total, true) : null}
         {list.map((sh) => {
           const b = badges.get(sh.id);
-          const k = data.userName(sh.primaryKAccountUid);
-          return row(sh.id, sh.name, b?.overdue ? t('inbox.overdueN', { n: b.overdue }) : b?.needs ? t('inbox.needsAction', { n: b.needs }) : k ? t('inbox.handledBy', { name: k }) : '', b);
+          // Main agent, or the sub agent (marked) while the main one is unavailable.
+          const h = data.handlerOf(sh);
+          const handled = h.name ? t(h.viaBackup ? 'inbox.handledByBackup' : 'inbox.handledBy', { name: h.name }) : '';
+          return row(sh.id, sh.name, b?.overdue ? t('inbox.overdueN', { n: b.overdue }) : b?.needs ? t('inbox.needsAction', { n: b.needs }) : handled, b);
         })}
         {!data.shippers.length ? (
           <li className={s.groupSub} style={{ padding: 16 }}>

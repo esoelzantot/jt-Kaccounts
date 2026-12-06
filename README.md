@@ -69,7 +69,7 @@ Cloudinary signed upload ◄── /api/uploads/sign                            
 src/
   app/
     [locale]/layout.tsx              html lang/dir, font, providers
-    [locale]/(auth)/login            email/password + demo role buttons
+    [locale]/(auth)/login            email/password only (role comes from verified custom claims)
     [locale]/(app)/requests          tabs, filters, table/cards, drawer (?ticket=)
     [locale]/(app)/requests/new      single form (duplicate check) + bulk paste
     [locale]/(app)/reports           KPIs, charts, per shipper / K account, CSV, print
@@ -78,7 +78,7 @@ src/
     [locale]/(app)/preferences       notification channels, language, phone
     api/tickets, tickets/bulk, tickets/duplicates, tickets/[id]/{reply,status,reminder}
     api/delegations, delegations/[id], uploads/sign, notifications/read, me/{devices,prefs}
-    api/admin/{users,settings,problem-types,shippers}, api/cron/sla-check, api/demo/login
+    api/admin/{users,settings,problem-types,shippers}, api/cron/sla-check
   server/   firebaseAdmin, auth, http, rateLimit, convert
             services/{tickets,sla,notifications,stats,delegations,admin,reference}
             channels/{inApp,push,email,whatsapp(stub)}   storage/cloudinary
@@ -104,7 +104,7 @@ Requires Node 20+, the Firebase CLI and **Java 21+** for the Firestore emulator.
 npm install
 npm run emulators          # terminal 1: auth + firestore emulators (UI on http://127.0.0.1:4005)
 npm run seed:emulator      # terminal 2: demo users, 4 shippers, ~90 requests, stats, a delegation
-npm run dev:emulator       # http://localhost:3300 → use the demo buttons on the login page
+npm run dev:emulator       # http://localhost:3300 → sign in with a seeded account (password = SEED_PASSWORD)
 ```
 
 Image upload, push and email need real credentials; everything else works offline.

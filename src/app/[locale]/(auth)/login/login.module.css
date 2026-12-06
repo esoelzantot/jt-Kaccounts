@@ -77,22 +77,3 @@
   font-size: 0.88rem;
 }
 
-.demo {
-  display: grid;
-  gap: 10px;
-  padding-block-start: 20px;
-  border-block-start: 1px dashed var(--border-strong);
-}
-
-.demoGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 8px;
-}
-
-.lang {
-  justify-self: center;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  padding: 10px;
-}

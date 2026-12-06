@@ -1,21 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { BarChart3, LayoutDashboard, Languages, LogOut, MessagesSquare, Plus, Settings, SlidersHorizontal, UserRoundCog, Users } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { BarChart3, LayoutDashboard, LayoutList, Languages, LogOut, MessagesSquare, Plus, Settings, SlidersHorizontal, UserRoundCog, Users } from 'lucide-react';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { DataProvider } from '@/components/providers/DataProvider';
 import { useToast } from '@/components/providers/ToastProvider';
-import { isAdmin, isStaff } from '@/lib/permissions';
-import { isDemoMode } from '@/lib/demo';
+import { canOpenPath, isAdmin, isStaff } from '@/lib/permissions';
 import { registerServiceWorker, usePush } from '@/hooks/usePush';
 import { Button, EmptyState, IconButton, Skeleton, ThemeToggle } from '@/components/ui';
 import type { MessageKey } from '@/i18n';
 import { Logo } from './Logo';
 import { NotificationBell } from './NotificationBell';
-import { DemoSwitcher } from './DemoSwitcher';
 import { InstallPrompt } from './InstallPrompt';
 import styles from './shell.module.css';
 
@@ -28,6 +26,15 @@ interface NavItem {
   tab: boolean;
   /** The one primary action: drawn as the raised centre button on phones. */
   primary?: boolean;
+}
+
+/**
+ * Passes the current `?view=` to `render`, so the "requests table" rail item can be marked current.
+ * Kept in its own Suspense boundary so reading search params does not opt the whole shell out of static rendering.
+ */
+function WithView({ render }: { render: (view: string | null) => ReactNode }) {
+  const view = useSearchParams().get('view');
+  return <>{render(view)}</>;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -47,6 +54,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (status === 'signedOut') router.replace(`/${locale}/login`);
   }, [status, router, locale]);
 
+  // Role-gated screens: the role comes only from the verified token claims. A direct URL to a screen the
+  // role may not open (e.g. /cover for a K account) goes back to the inbox; the API and rules block the data too.
+  const barePath = pathname.replace(/^\/(ar|en)/, '') || '/';
+  const allowed = !claims || canOpenPath(claims.role, barePath);
+  useEffect(() => {
+    if (status === 'signedIn' && !allowed) router.replace(`/${locale}/requests`);
+  }, [status, allowed, router, locale]);
+
   useEffect(() => {
     void registerServiceWorker();
   }, []);
@@ -58,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('mousedown', close);
   }, [menuOpen]);
 
-  if (status === 'loading' || status === 'signedOut') {
+  if (status === 'loading' || status === 'signedOut' || (status === 'signedIn' && !allowed)) {
     return (
       <div className={styles.splash} aria-busy="true">
         <Logo size={40} />
@@ -82,10 +97,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nav = (
     [
     { href: '/requests', label: 'nav.requests', icon: MessagesSquare, show: true, tab: true },
+    // The table view lost its header icon; it stays one click away here (desktop rail only, as before).
+    { href: '/requests?view=table', label: 'nav.requestsTable', icon: LayoutList, show: staff, tab: false },
     { href: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard, show: true, tab: true },
     { href: '/requests/new', label: 'nav.newRequest', icon: Plus, show: true, tab: true, primary: true },
-    { href: '/reports', label: 'nav.reports', icon: BarChart3, show: staff, tab: true },
-    { href: '/cover', label: 'nav.cover', icon: Users, show: staff, tab: true },
+    // Admin only: hidden for K accounts (and shippers); see ADMIN_ONLY_PATHS.
+    { href: '/reports', label: 'nav.reports', icon: BarChart3, show: isAdmin(claims.role), tab: true },
+    { href: '/cover', label: 'nav.cover', icon: Users, show: isAdmin(claims.role), tab: true },
     { href: '/settings', label: 'nav.settings', icon: Settings, show: isAdmin(claims.role), tab: false },
     ] satisfies NavItem[] as NavItem[]
   ).filter((n) => n.show);
@@ -102,17 +120,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
   // The inbox is an app-like full-height screen (like WhatsApp Web); the rest are pages.
   const fullBleed = pathname.replace(/^\/(ar|en)/, '') === '/requests';
-  const isActive = (href: string) => {
+  const isActive = (href: string, view: string | null) => {
     const p = pathname.replace(/^\/(ar|en)/, '');
-    return href === '/requests' ? p === '/requests' : p.startsWith(href);
+    if (href === '/requests?view=table') return p === '/requests' && view === 'table';
+    return href === '/requests' ? p === '/requests' && view !== 'table' : p.startsWith(href);
   };
 
-  const navLink = ({ href, label, icon: Icon, primary }: NavItem, where: 'rail' | 'tab') => (
+  const navLink = ({ href, label, icon: Icon, primary }: NavItem, where: 'rail' | 'tab', view: string | null) => (
     <Link
       key={href}
       href={`/${locale}${href}`}
       className={`${where === 'rail' ? styles.railLink : styles.tabLink} ${primary ? styles.primaryLink : ''}`}
-      aria-current={isActive(href) ? 'page' : undefined}
+      aria-current={isActive(href, view) ? 'page' : undefined}
     >
       <span className={styles.navIcon}>
         <Icon size={primary && where === 'tab' ? 24 : 20} strokeWidth={primary ? 2.4 : 2} aria-hidden />
@@ -129,7 +148,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href={`/${locale}/requests`} className={styles.railBrand} aria-label={t('app.name')}>
             <Logo size={18} />
           </Link>
-          <div className={styles.railNav}>{nav.map((n) => navLink(n, 'rail'))}</div>
+          <div className={styles.railNav}>
+            <Suspense fallback={nav.map((n) => navLink(n, 'rail', null))}>
+              <WithView render={(view) => nav.map((n) => navLink(n, 'rail', view))} />
+            </Suspense>
+          </div>
         </nav>
 
         <div className={styles.column}>
@@ -143,7 +166,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* Screens can put their own title and search here (portal) instead of a second header row. */}
           <div id="sd-header-slot" className={styles.slot} />
           <div className={styles.actions}>
-            {isDemoMode() ? <DemoSwitcher current={claims.role} /> : null}
             <NotificationBell uid={user.uid} />
             <IconButton label={t('nav.language')} onClick={switchLocale} className={styles.hidePhone}>
               <Languages size={20} />
@@ -196,7 +218,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Phones: bottom tab bar with the primary action raised in the middle. */}
         <nav className={`${styles.tabBar} no-print`} aria-label={t('nav.menu')}>
-          {tabBar.map((n) => navLink(n, 'tab'))}
+          <Suspense fallback={tabBar.map((n) => navLink(n, 'tab', null))}>
+            <WithView render={(view) => tabBar.map((n) => navLink(n, 'tab', view))} />
+          </Suspense>
         </nav>
         </div>
       </div>
